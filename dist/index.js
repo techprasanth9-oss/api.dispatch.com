@@ -1,13 +1,13 @@
 import { serve } from '@hono/node-server';
-import { env } from '@/config/env.js';
-import { connectMongo } from '@/config/mongoose.js';
-import { connectPostgres, runMigrations } from '@/config/drizzle.js';
-import { connectRabbitMQ, getChannel } from '@/config/rabbitmq.js';
-import { consume } from '@/infrastructure/queue/consumer.js';
-import { QUEUES } from '@/constants/queues.js';
-import { handleSendEmail } from '@/jobs/handlers/sendEmail.handler.js';
-import { handleCompileTemplate } from '@/jobs/handlers/compileTemplate.handler.js';
-import logger from '@/utils/logger.js';
+import { env } from './config/env.js';
+import { connectMongo } from './config/mongoose.js';
+import { connectPostgres, runMigrations } from './config/drizzle.js';
+import { connectRabbitMQ, getChannel } from './config/rabbitmq.js';
+import { consume } from './infrastructure/queue/consumer.js';
+import { QUEUES } from './constants/queues.js';
+import { handleSendEmail } from './jobs/handlers/sendEmail.handler.js';
+import { handleCompileTemplate } from './jobs/handlers/compileTemplate.handler.js';
+import logger from './utils/logger.js';
 import app from './app.js';
 async function bootstrap() {
     // Connect infrastructure in sequence — fail fast on any error

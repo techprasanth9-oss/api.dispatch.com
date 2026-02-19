@@ -1,9 +1,10 @@
 {
   "name": "@mailcraft/api",
+  "type": "module",
   "private": true,
   "scripts": {
     "dev": "tsx watch src/index.ts",
-    "build": "tsc",
+    "build": "tsc && tsc-alias",
     "start": "node dist/index.js",
     "worker": "tsx watch src/jobs/worker.ts",
     "seed": "tsx scripts/seed.ts",
@@ -45,6 +46,7 @@
     "@types/pg": "^8",
     "drizzle-kit": "^0.30",
     "openapi-to-postmanv2": "^6.0.0",
+    "tsc-alias": "^1.8.16",
     "tsx": "^4",
     "typescript": "^5"
   }

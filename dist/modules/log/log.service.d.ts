@@ -16,5 +16,5 @@ export declare function list(workspaceId: string, filters: {
     }> & {
         __v: number;
     })[];
-    meta: import("@/utils/pagination.js").PaginationMeta;
+    meta: import("../../utils/pagination.js").PaginationMeta;
 }>;

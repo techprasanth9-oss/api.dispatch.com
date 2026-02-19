@@ -1,5 +1,5 @@
 import type { Types } from 'mongoose';
-import type { Role } from '@/constants/roles.js';
+import type { Role } from '../../constants/roles.js';
 export interface IWorkspace {
     _id: Types.ObjectId;
     name: string;

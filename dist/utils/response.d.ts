@@ -6,7 +6,7 @@
  *   success(data, msg, meta) → { success: true, message, data, meta }  (paginated)
  *   errorResponse(code, msg) → { success: false, error: { code, message } }
  */
-import type { PaginationMeta } from '@/utils/pagination.js';
+import type { PaginationMeta } from '../utils/pagination.js';
 export interface SuccessResponse<T = unknown> {
     success: true;
     message: string;

@@ -18,7 +18,7 @@ export declare function list(workspaceId: string, query: {
     }> & {
         __v: number;
     })[];
-    meta: import("@/utils/pagination.js").PaginationMeta;
+    meta: import("../../utils/pagination.js").PaginationMeta;
 }>;
 export declare function remove(workspaceId: string, assetId: string): Promise<{
     message: string;

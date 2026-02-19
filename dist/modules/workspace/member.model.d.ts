@@ -1,5 +1,5 @@
 import mongoose, { type Document, type Types } from 'mongoose';
-import type { Role } from '@/constants/roles.js';
+import type { Role } from '../../constants/roles.js';
 export interface IMemberDocument extends Document {
     _id: Types.ObjectId;
     workspaceId: Types.ObjectId;

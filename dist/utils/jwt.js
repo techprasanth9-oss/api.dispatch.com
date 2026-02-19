@@ -1,7 +1,7 @@
 import jwt from 'jsonwebtoken';
 import { nanoid } from 'nanoid';
-import { env } from '@/config/env.js';
-import { redis } from '@/config/redis.js';
+import { env } from '../config/env.js';
+import { redis } from '../config/redis.js';
 import { AppError } from './appError.js';
 // ── Helpers ──────────────────────────────────────────────────────────
 /** Parse a human-readable duration ('15m', '7d') into seconds. */

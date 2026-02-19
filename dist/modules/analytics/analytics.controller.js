@@ -1,6 +1,6 @@
 import * as analyticsService from './analytics.service.js';
-import { success } from '@/utils/response.js';
-import { MSG } from '@/constants/messages.js';
+import { success } from '../../utils/response.js';
+import { MSG } from '../../constants/messages.js';
 export async function handleDashboard(c) {
     const wsId = c.req.param('wsId');
     const data = await analyticsService.getDashboard(wsId);

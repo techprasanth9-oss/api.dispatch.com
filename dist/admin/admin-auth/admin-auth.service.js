@@ -2,10 +2,10 @@ import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import { nanoid } from 'nanoid';
 import { eq } from 'drizzle-orm';
-import { db, superAdmins } from '@/config/drizzle.js';
-import { redis } from '@/config/redis.js';
-import { env } from '@/config/env.js';
-import { AppError } from '@/utils/appError.js';
+import { db, superAdmins } from '../../config/drizzle.js';
+import { redis } from '../../config/redis.js';
+import { env } from '../../config/env.js';
+import { AppError } from '../../utils/appError.js';
 // ── Constants ────────────────────────────────────────────────────
 const ADMIN_REFRESH_PREFIX = 'admin_refresh:';
 const ACCESS_EXPIRY = '15m';

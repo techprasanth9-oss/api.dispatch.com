@@ -1,5 +1,5 @@
 import type { Types } from 'mongoose';
-import type { PlanSlug } from '@/constants/plans.js';
+import type { PlanSlug } from '../../constants/plans.js';
 export interface ISubscription {
     _id: Types.ObjectId;
     workspaceId: Types.ObjectId;

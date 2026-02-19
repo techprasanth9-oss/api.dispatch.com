@@ -1,5 +1,5 @@
 import type { MiddlewareHandler } from 'hono';
-import type { AppEnv } from '@/types/context.js';
+import type { AppEnv } from '../types/context.js';
 /**
  * Workspace middleware.
  *

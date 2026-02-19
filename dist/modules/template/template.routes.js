@@ -1,11 +1,11 @@
 import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi';
 import { createTemplateSchema, updateTemplateSchema, exportTemplateSchema, previewTemplateSchema, listTemplatesSchema, galleryQuerySchema, TemplateItemData, TemplateExportData, TemplatePreviewData, TemplateDeleteData, } from './template.schema.js';
 import { handleCreate, handleUpdate, handleList, handleGetOne, handleDelete, handleExport, handlePreview, handleDuplicate, handleListPredefined, handleCopyFromGallery, } from './template.controller.js';
-import { authMiddleware } from '@/middleware/auth.middleware.js';
-import { workspaceMiddleware } from '@/middleware/workspace.middleware.js';
-import { rbac } from '@/middleware/rbac.middleware.js';
-import { successSchema, paginatedSchema } from '@/openapi/schemas.js';
-import { commonErrors } from '@/openapi/helpers.js';
+import { authMiddleware } from '../../middleware/auth.middleware.js';
+import { workspaceMiddleware } from '../../middleware/workspace.middleware.js';
+import { rbac } from '../../middleware/rbac.middleware.js';
+import { successSchema, paginatedSchema } from '../../openapi/schemas.js';
+import { commonErrors } from '../../openapi/helpers.js';
 // ── Workspace-scoped template routes ────────────────────────────────
 const templateRoutes = new OpenAPIHono();
 templateRoutes.use('*', authMiddleware, workspaceMiddleware);

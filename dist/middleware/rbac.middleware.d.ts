@@ -1,6 +1,6 @@
 import type { MiddlewareHandler } from 'hono';
-import { type Role } from '@/constants/roles.js';
-import type { AppEnv } from '@/types/context.js';
+import { type Role } from '../constants/roles.js';
+import type { AppEnv } from '../types/context.js';
 /**
  * Role-based access control middleware.
  *

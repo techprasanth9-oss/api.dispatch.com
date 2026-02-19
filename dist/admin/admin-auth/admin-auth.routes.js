@@ -2,8 +2,8 @@ import { OpenAPIHono, createRoute } from '@hono/zod-openapi';
 import { handleLogin, handleRefresh, handleGetMe } from './admin-auth.controller.js';
 import { adminAuthMiddleware } from './admin-auth.middleware.js';
 import { loginSchema, refreshSchema, AdminLoginData, AdminTokensData, AdminProfileData } from './admin-auth.schema.js';
-import { successSchema } from '@/openapi/schemas.js';
-import { commonErrors, publicErrors } from '@/openapi/helpers.js';
+import { successSchema } from '../../openapi/schemas.js';
+import { commonErrors, publicErrors } from '../../openapi/helpers.js';
 const adminAuthRoutes = new OpenAPIHono();
 // Public routes (no auth needed)
 const loginRoute = createRoute({

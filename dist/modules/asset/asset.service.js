@@ -1,8 +1,8 @@
 import { nanoid } from 'nanoid';
 import { Asset } from './asset.model.js';
-import { s3Service } from '@/infrastructure/storage/s3.service.js';
-import { AppError } from '@/utils/appError.js';
-import { paginate, paginationMeta } from '@/utils/pagination.js';
+import { s3Service } from '../../infrastructure/storage/s3.service.js';
+import { AppError } from '../../utils/appError.js';
+import { paginate, paginationMeta } from '../../utils/pagination.js';
 import { ALLOWED_MIME_SET, MAX_FILE_SIZE } from './asset.types.js';
 // ── upload ──────────────────────────────────────────────────────────
 export async function upload(workspaceId, userId, file) {

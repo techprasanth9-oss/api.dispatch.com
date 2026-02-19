@@ -1,11 +1,11 @@
 import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi';
 import { createCheckoutSchema, verifyPaymentSchema, listPaymentsQuerySchema, BillingPlanData, BillingSubscriptionData, BillingCheckoutData, BillingVerifyData, BillingCancelData, BillingPaymentItem, BillingWebhookData, } from './billing.schema.js';
 import { handleListPlans, handleGetSubscription, handleCreateCheckout, handleVerifyPayment, handleCancelSubscription, handleListPayments, handleWebhook, } from './billing.controller.js';
-import { authMiddleware } from '@/middleware/auth.middleware.js';
-import { workspaceMiddleware } from '@/middleware/workspace.middleware.js';
-import { rbac } from '@/middleware/rbac.middleware.js';
-import { successSchema, paginatedSchema } from '@/openapi/schemas.js';
-import { commonErrors, publicErrors } from '@/openapi/helpers.js';
+import { authMiddleware } from '../../middleware/auth.middleware.js';
+import { workspaceMiddleware } from '../../middleware/workspace.middleware.js';
+import { rbac } from '../../middleware/rbac.middleware.js';
+import { successSchema, paginatedSchema } from '../../openapi/schemas.js';
+import { commonErrors, publicErrors } from '../../openapi/helpers.js';
 // ── Public plans route (no auth) ────────────────────────────────────
 export const planRoutes = new OpenAPIHono();
 const listPlansRoute = createRoute({

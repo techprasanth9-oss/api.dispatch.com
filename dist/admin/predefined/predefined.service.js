@@ -1,10 +1,10 @@
-import { Template } from '@/modules/template/template.model.js';
-import { Block } from '@/modules/block/block.model.js';
-import { compileTemplate } from '@/modules/template/renderer/index.js';
-import { toEjs } from '@/modules/template/renderer/toEjs.js';
-import { extractVariables } from '@/modules/template/renderer/variables.js';
-import { uniqueSlug } from '@/utils/slug.js';
-import { AppError } from '@/utils/appError.js';
+import { Template } from '../../modules/template/template.model.js';
+import { Block } from '../../modules/block/block.model.js';
+import { compileTemplate } from '../../modules/template/renderer/index.js';
+import { toEjs } from '../../modules/template/renderer/toEjs.js';
+import { extractVariables } from '../../modules/template/renderer/variables.js';
+import { uniqueSlug } from '../../utils/slug.js';
+import { AppError } from '../../utils/appError.js';
 // ── Predefined Templates ────────────────────────────────────────
 export async function listTemplates() {
     return Template.find({ isPredefined: true, deletedAt: null })

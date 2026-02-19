@@ -1,6 +1,6 @@
 import type { Types } from 'mongoose';
 import type { BlockCategory } from './block.model.js';
-import type { TemplateVariable } from '@/modules/template/template.types.js';
+import type { TemplateVariable } from '../../modules/template/template.types.js';
 export interface IBlock {
     _id: Types.ObjectId;
     scope: 'global' | 'workspace';

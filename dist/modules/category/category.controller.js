@@ -1,6 +1,6 @@
 import * as categoryService from './category.service.js';
-import { success } from '@/utils/response.js';
-import { MSG } from '@/constants/messages.js';
+import { success } from '../../utils/response.js';
+import { MSG } from '../../constants/messages.js';
 export async function handleList(c) {
     const wsId = c.req.param('wsId');
     const categories = await categoryService.list(wsId);

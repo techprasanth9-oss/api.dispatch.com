@@ -1,5 +1,5 @@
-import { redis } from '@/config/redis.js';
-import { AppError } from '@/utils/appError.js';
+import { redis } from '../config/redis.js';
+import { AppError } from '../utils/appError.js';
 /**
  * Redis sliding-window rate limiter using sorted sets.
  *

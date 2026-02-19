@@ -1,7 +1,7 @@
 import { Category } from './category.model.js';
-import { logActivity } from '@/modules/log/log.service.js';
-import { uniqueSlug } from '@/utils/slug.js';
-import { AppError } from '@/utils/appError.js';
+import { logActivity } from '../../modules/log/log.service.js';
+import { uniqueSlug } from '../../utils/slug.js';
+import { AppError } from '../../utils/appError.js';
 // ── Default categories seeded on workspace creation ─────────────────
 const DEFAULT_CATEGORIES = [
     { name: 'Transactional', slug: 'transactional', sortOrder: 0 },

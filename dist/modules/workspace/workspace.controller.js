@@ -1,6 +1,6 @@
 import * as workspaceService from './workspace.service.js';
-import { success } from '@/utils/response.js';
-import { MSG } from '@/constants/messages.js';
+import { success } from '../../utils/response.js';
+import { MSG } from '../../constants/messages.js';
 export async function handleCreateWorkspace(c) {
     const userId = c.get('userId');
     const { name } = c.req.valid('json');

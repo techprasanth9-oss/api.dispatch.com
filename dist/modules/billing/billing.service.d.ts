@@ -1,4 +1,4 @@
-import { PLANS } from '@/constants/plans.js';
+import { PLANS } from '../../constants/plans.js';
 export declare function listPlans(): typeof PLANS;
 export declare function getSubscription(workspaceId: string): Promise<Record<string, unknown>>;
 export declare function createCheckout(workspaceId: string, plan: 'pro' | 'business', interval: 'monthly' | 'yearly'): Promise<{
@@ -31,5 +31,5 @@ export declare function listPayments(workspaceId: string, query: {
     }> & {
         __v: number;
     })[];
-    meta: import("@/utils/pagination.js").PaginationMeta;
+    meta: import("../../utils/pagination.js").PaginationMeta;
 }>;

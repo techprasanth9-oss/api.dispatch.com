@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
-import { db, superAdmins } from '@/config/drizzle.js';
+import { db, superAdmins } from '../../config/drizzle.js';
 import { verifyAdminToken } from './admin-auth.service.js';
-import { AppError } from '@/utils/appError.js';
+import { AppError } from '../../utils/appError.js';
 export const adminAuthMiddleware = async (c, next) => {
     const header = c.req.header('Authorization');
     if (!header || !header.startsWith('Bearer ')) {

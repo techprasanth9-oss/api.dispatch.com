@@ -35,7 +35,7 @@ export declare function list(workspaceId: string, filters: {
     }> & {
         __v: number;
     })[];
-    meta: import("@/utils/pagination.js").PaginationMeta;
+    meta: import("../../utils/pagination.js").PaginationMeta;
 }>;
 export declare function getOne(workspaceId: string, templateId: string): Promise<import("mongoose").FlattenMaps<ITemplateDoc> & Required<{
     _id: import("mongoose").Types.ObjectId;

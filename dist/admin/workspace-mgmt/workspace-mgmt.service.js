@@ -1,17 +1,17 @@
 import mongoose from 'mongoose';
-import { Workspace } from '@/modules/workspace/workspace.model.js';
-import { WorkspaceMember } from '@/modules/workspace/member.model.js';
-import { Template } from '@/modules/template/template.model.js';
-import { Category } from '@/modules/category/category.model.js';
-import { Block } from '@/modules/block/block.model.js';
-import { Asset } from '@/modules/asset/asset.model.js';
-import { ActivityLog } from '@/modules/log/log.model.js';
-import { Subscription, PaymentEvent } from '@/modules/billing/billing.model.js';
-import { s3Service } from '@/infrastructure/storage/s3.service.js';
-import { logActivity } from '@/modules/log/log.service.js';
-import { paginate, paginationMeta } from '@/utils/pagination.js';
-import { AppError } from '@/utils/appError.js';
-import logger from '@/utils/logger.js';
+import { Workspace } from '../../modules/workspace/workspace.model.js';
+import { WorkspaceMember } from '../../modules/workspace/member.model.js';
+import { Template } from '../../modules/template/template.model.js';
+import { Category } from '../../modules/category/category.model.js';
+import { Block } from '../../modules/block/block.model.js';
+import { Asset } from '../../modules/asset/asset.model.js';
+import { ActivityLog } from '../../modules/log/log.model.js';
+import { Subscription, PaymentEvent } from '../../modules/billing/billing.model.js';
+import { s3Service } from '../../infrastructure/storage/s3.service.js';
+import { logActivity } from '../../modules/log/log.service.js';
+import { paginate, paginationMeta } from '../../utils/pagination.js';
+import { AppError } from '../../utils/appError.js';
+import logger from '../../utils/logger.js';
 // ── listAll ──────────────────────────────────────────────────────
 export async function listAll(filters) {
     const query = { deletedAt: null };

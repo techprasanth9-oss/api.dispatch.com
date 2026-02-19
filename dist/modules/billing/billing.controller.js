@@ -1,6 +1,6 @@
 import * as billingService from './billing.service.js';
-import { success } from '@/utils/response.js';
-import { MSG } from '@/constants/messages.js';
+import { success } from '../../utils/response.js';
+import { MSG } from '../../constants/messages.js';
 export async function handleListPlans(c) {
     const plans = billingService.listPlans();
     return c.json(success(plans, MSG.BILLING.PLANS_FETCHED), 200);

@@ -1,8 +1,8 @@
 import * as authService from './auth.service.js';
-import { success } from '@/utils/response.js';
-import { AppError } from '@/utils/appError.js';
-import { ERR } from '@/constants/errors.js';
-import { MSG } from '@/constants/messages.js';
+import { success } from '../../utils/response.js';
+import { AppError } from '../../utils/appError.js';
+import { ERR } from '../../constants/errors.js';
+import { MSG } from '../../constants/messages.js';
 export async function handleSendOtp(c) {
     const { email } = c.req.valid('json');
     const result = await authService.sendOtp(email);

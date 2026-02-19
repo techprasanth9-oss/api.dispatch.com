@@ -1,4 +1,4 @@
-import { ERR } from '@/constants/errors.js';
+import { ERR } from '../constants/errors.js';
 /**
  * Application error base class.
  *

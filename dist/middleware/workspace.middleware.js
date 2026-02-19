@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
-import { Workspace } from '@/modules/workspace/workspace.model.js';
-import { WorkspaceMember } from '@/modules/workspace/member.model.js';
-import { AppError } from '@/utils/appError.js';
+import { Workspace } from '../modules/workspace/workspace.model.js';
+import { WorkspaceMember } from '../modules/workspace/member.model.js';
+import { AppError } from '../utils/appError.js';
 /**
  * Workspace middleware.
  *

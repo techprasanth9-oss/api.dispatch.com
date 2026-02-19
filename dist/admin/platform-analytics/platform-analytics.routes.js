@@ -1,8 +1,8 @@
 import { OpenAPIHono, createRoute } from '@hono/zod-openapi';
 import { handleGetOverview, handleGetRevenue, handleGetUsage, } from './platform-analytics.controller.js';
 import { revenueQuerySchema, PlatformOverviewData, PlatformRevenueData, PlatformUsageData, } from './platform-analytics.schema.js';
-import { successSchema } from '@/openapi/schemas.js';
-import { commonErrors } from '@/openapi/helpers.js';
+import { successSchema } from '../../openapi/schemas.js';
+import { commonErrors } from '../../openapi/helpers.js';
 const platformAnalyticsRoutes = new OpenAPIHono();
 const overviewRoute = createRoute({
     method: 'get',

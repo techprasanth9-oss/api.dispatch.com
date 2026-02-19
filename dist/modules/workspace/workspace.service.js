@@ -1,16 +1,16 @@
 import { nanoid } from 'nanoid';
 import { Workspace } from './workspace.model.js';
 import { WorkspaceMember } from './member.model.js';
-import { Subscription } from '@/modules/billing/billing.model.js';
-import { seedDefaults as seedDefaultCategories } from '@/modules/category/category.service.js';
-import { User } from '@/modules/auth/auth.model.js';
-import { getChannel } from '@/config/rabbitmq.js';
-import { logActivity } from '@/modules/log/log.service.js';
-import { uniqueSlug } from '@/utils/slug.js';
-import { AppError } from '@/utils/appError.js';
-import { QUEUES } from '@/constants/queues.js';
-import { PLANS } from '@/constants/plans.js';
-import { ROLES } from '@/constants/roles.js';
+import { Subscription } from '../../modules/billing/billing.model.js';
+import { seedDefaults as seedDefaultCategories } from '../../modules/category/category.service.js';
+import { User } from '../../modules/auth/auth.model.js';
+import { getChannel } from '../../config/rabbitmq.js';
+import { logActivity } from '../../modules/log/log.service.js';
+import { uniqueSlug } from '../../utils/slug.js';
+import { AppError } from '../../utils/appError.js';
+import { QUEUES } from '../../constants/queues.js';
+import { PLANS } from '../../constants/plans.js';
+import { ROLES } from '../../constants/roles.js';
 // ── createWorkspace ─────────────────────────────────────────────────
 export async function createWorkspace(userId, name) {
     // 1. Generate unique slug

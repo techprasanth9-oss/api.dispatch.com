@@ -1,4 +1,4 @@
-import { env } from '@/config/env.js';
+import { env } from '../../config/env.js';
 import { ResendProvider } from './resend.adapter.js';
 /**
  * Factory to get the email provider.

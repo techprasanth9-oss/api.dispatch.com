@@ -1,11 +1,11 @@
 import { OpenAPIHono, createRoute } from '@hono/zod-openapi';
 import { handleDashboard, handleExportStats, handleActivityStats } from './analytics.controller.js';
 import { AnalyticsDashboardData, AnalyticsExportStatsData, AnalyticsActivityStatsData } from './analytics.schema.js';
-import { authMiddleware } from '@/middleware/auth.middleware.js';
-import { workspaceMiddleware } from '@/middleware/workspace.middleware.js';
-import { rbac } from '@/middleware/rbac.middleware.js';
-import { successSchema } from '@/openapi/schemas.js';
-import { commonErrors } from '@/openapi/helpers.js';
+import { authMiddleware } from '../../middleware/auth.middleware.js';
+import { workspaceMiddleware } from '../../middleware/workspace.middleware.js';
+import { rbac } from '../../middleware/rbac.middleware.js';
+import { successSchema } from '../../openapi/schemas.js';
+import { commonErrors } from '../../openapi/helpers.js';
 const analyticsRoutes = new OpenAPIHono();
 analyticsRoutes.use('*', authMiddleware, workspaceMiddleware);
 const dashboardRoute = createRoute({

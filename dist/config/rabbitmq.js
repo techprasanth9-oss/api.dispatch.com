@@ -1,6 +1,6 @@
 import amqplib from 'amqplib';
 import { env } from './env.js';
-import logger from '@/utils/logger.js';
+import logger from '../utils/logger.js';
 const QUEUES = ['email.send', 'template.compile'];
 const MAX_RETRIES = 10;
 const RETRY_DELAY = 5000;

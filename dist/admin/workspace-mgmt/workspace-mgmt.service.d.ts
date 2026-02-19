@@ -1,4 +1,4 @@
-import type { PaginationMeta } from '@/utils/pagination.js';
+import type { PaginationMeta } from '../../utils/pagination.js';
 export declare function listAll(filters: {
     status?: string;
     plan?: string;

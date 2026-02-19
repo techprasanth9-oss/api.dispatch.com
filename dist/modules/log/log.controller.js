@@ -1,6 +1,6 @@
 import * as logService from './log.service.js';
-import { success } from '@/utils/response.js';
-import { MSG } from '@/constants/messages.js';
+import { success } from '../../utils/response.js';
+import { MSG } from '../../constants/messages.js';
 export async function handleList(c) {
     const wsId = c.req.param('wsId');
     const action = c.req.query('action');

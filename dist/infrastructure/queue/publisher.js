@@ -1,4 +1,4 @@
-import { getChannel } from '@/config/rabbitmq.js';
+import { getChannel } from '../../config/rabbitmq.js';
 /**
  * Publish a message to a RabbitMQ queue.
  * Messages are persistent (survives broker restarts).

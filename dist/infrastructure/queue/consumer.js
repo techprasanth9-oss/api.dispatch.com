@@ -1,4 +1,4 @@
-import logger from '@/utils/logger.js';
+import logger from '../../utils/logger.js';
 /**
  * Register a consumer for a queue with automatic ack/nack handling.
  *

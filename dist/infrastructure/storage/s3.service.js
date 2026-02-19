@@ -1,6 +1,6 @@
 import { PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
-import { s3 } from '@/config/s3.js';
-import { env } from '@/config/env.js';
+import { s3 } from '../../config/s3.js';
+import { env } from '../../config/env.js';
 export class S3Service {
     async upload(params) {
         await s3.send(new PutObjectCommand({

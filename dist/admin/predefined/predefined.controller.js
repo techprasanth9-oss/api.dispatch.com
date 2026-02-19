@@ -1,6 +1,6 @@
 import * as predefinedService from './predefined.service.js';
-import { success } from '@/utils/response.js';
-import { MSG } from '@/constants/messages.js';
+import { success } from '../../utils/response.js';
+import { MSG } from '../../constants/messages.js';
 // ── Templates ───────────────────────────────────────────────────
 export async function handleListTemplates(c) {
     const data = await predefinedService.listTemplates();

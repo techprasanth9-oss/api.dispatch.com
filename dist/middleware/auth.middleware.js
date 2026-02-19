@@ -1,6 +1,6 @@
-import { verifyAccessToken } from '@/utils/jwt.js';
-import { User } from '@/modules/auth/auth.model.js';
-import { AppError } from '@/utils/appError.js';
+import { verifyAccessToken } from '../utils/jwt.js';
+import { User } from '../modules/auth/auth.model.js';
+import { AppError } from '../utils/appError.js';
 /**
  * JWT authentication middleware.
  *

@@ -1,6 +1,6 @@
 import * as workspaceMgmtService from './workspace-mgmt.service.js';
-import { success } from '@/utils/response.js';
-import { MSG } from '@/constants/messages.js';
+import { success } from '../../utils/response.js';
+import { MSG } from '../../constants/messages.js';
 export async function handleListAll(c) {
     const { status, plan, search, page, limit } = c.req.query();
     const result = await workspaceMgmtService.listAll({

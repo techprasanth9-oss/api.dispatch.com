@@ -1,5 +1,5 @@
 import { z } from '@hono/zod-openapi';
-import { BLOCK_CATEGORIES } from '@/modules/block/block.model.js';
+import { BLOCK_CATEGORIES } from '../../modules/block/block.model.js';
 // ── Predefined Template schemas ─────────────────────────────────
 export const createPredefinedTemplateSchema = z.object({
     name: z.string().min(1).max(200),

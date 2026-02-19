@@ -1,11 +1,11 @@
 import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi';
 import { createBlockSchema, updateBlockSchema, blockCategoryQuerySchema, BlockItemData, BlockDeleteData, } from './block.schema.js';
 import { handleListGlobal, handleListWorkspace, handleCreate, handleUpdate, handleDelete, } from './block.controller.js';
-import { authMiddleware } from '@/middleware/auth.middleware.js';
-import { workspaceMiddleware } from '@/middleware/workspace.middleware.js';
-import { rbac } from '@/middleware/rbac.middleware.js';
-import { successSchema } from '@/openapi/schemas.js';
-import { commonErrors } from '@/openapi/helpers.js';
+import { authMiddleware } from '../../middleware/auth.middleware.js';
+import { workspaceMiddleware } from '../../middleware/workspace.middleware.js';
+import { rbac } from '../../middleware/rbac.middleware.js';
+import { successSchema } from '../../openapi/schemas.js';
+import { commonErrors } from '../../openapi/helpers.js';
 // ── Global block routes (auth only, no workspace middleware) ────────
 export const globalBlockRoutes = new OpenAPIHono();
 globalBlockRoutes.use('*', authMiddleware);

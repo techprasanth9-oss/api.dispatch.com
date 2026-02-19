@@ -1,5 +1,5 @@
 import type { Hono } from 'hono';
-import type { Role } from '@/constants/roles.js';
+import type { Role } from '../constants/roles.js';
 /** Minimal user object set by auth middleware. */
 export interface AuthUser {
     _id: string;
@@ -26,7 +26,7 @@ export interface AuthMembership {
  *
  * Usage:
  *
- *   import type { AppEnv } from '@/types/context.js';
+ *   import type { AppEnv } from '../types/context.js';
  *
  *   const app = new Hono<AppEnv>();
  *

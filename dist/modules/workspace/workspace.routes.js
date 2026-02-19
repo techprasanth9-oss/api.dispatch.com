@@ -1,11 +1,11 @@
 import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi';
 import { createWorkspaceSchema, updateWorkspaceSchema, inviteMemberSchema, changeRoleSchema, transferOwnershipSchema, WorkspaceItemData, WorkspaceMemberData, WorkspaceDeleteData, WorkspaceTransferData, } from './workspace.schema.js';
 import { handleCreateWorkspace, handleListMyWorkspaces, handleGetWorkspace, handleUpdateWorkspace, handleDeleteWorkspace, handleListMembers, handleInviteMember, handleAcceptInvite, handleRemoveMember, handleChangeRole, handleTransferOwnership, } from './workspace.controller.js';
-import { authMiddleware } from '@/middleware/auth.middleware.js';
-import { workspaceMiddleware } from '@/middleware/workspace.middleware.js';
-import { rbac } from '@/middleware/rbac.middleware.js';
-import { successSchema } from '@/openapi/schemas.js';
-import { commonErrors } from '@/openapi/helpers.js';
+import { authMiddleware } from '../../middleware/auth.middleware.js';
+import { workspaceMiddleware } from '../../middleware/workspace.middleware.js';
+import { rbac } from '../../middleware/rbac.middleware.js';
+import { successSchema } from '../../openapi/schemas.js';
+import { commonErrors } from '../../openapi/helpers.js';
 // ── Workspace CRUD routes (/api/v1/workspaces) ──────────────────────
 const workspaceRoutes = new OpenAPIHono();
 workspaceRoutes.use('*', authMiddleware);

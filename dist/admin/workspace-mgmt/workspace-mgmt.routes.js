@@ -1,8 +1,8 @@
 import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi';
 import { handleListAll, handleGetDetails, handleSuspend, handleUnsuspend, handleForceDelete, } from './workspace-mgmt.controller.js';
 import { listWorkspacesQuerySchema, AdminWorkspaceItemData, AdminWorkspaceDetailData, AdminWorkspaceActionData, } from './workspace-mgmt.schema.js';
-import { successSchema, paginatedSchema } from '@/openapi/schemas.js';
-import { commonErrors } from '@/openapi/helpers.js';
+import { successSchema, paginatedSchema } from '../../openapi/schemas.js';
+import { commonErrors } from '../../openapi/helpers.js';
 const workspaceMgmtRoutes = new OpenAPIHono();
 const listAllRoute = createRoute({
     method: 'get',

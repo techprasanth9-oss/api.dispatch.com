@@ -1,8 +1,8 @@
 import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi';
 import { handleListTemplates, handleCreateTemplate, handleUpdateTemplate, handleDeleteTemplate, handleListBlocks, handleCreateBlock, handleUpdateBlock, handleDeleteBlock, } from './predefined.controller.js';
 import { createPredefinedTemplateSchema, updatePredefinedTemplateSchema, createPredefinedBlockSchema, updatePredefinedBlockSchema, PredefinedTemplateData, PredefinedBlockData, PredefinedDeleteData, } from './predefined.schema.js';
-import { successSchema } from '@/openapi/schemas.js';
-import { commonErrors } from '@/openapi/helpers.js';
+import { successSchema } from '../../openapi/schemas.js';
+import { commonErrors } from '../../openapi/helpers.js';
 const predefinedRoutes = new OpenAPIHono();
 // ── Predefined Templates ────────────────────────────────────────
 const listTemplatesRoute = createRoute({

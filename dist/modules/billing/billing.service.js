@@ -1,13 +1,13 @@
 import crypto from 'node:crypto';
 import Razorpay from 'razorpay';
 import { Subscription, PaymentEvent } from './billing.model.js';
-import { Workspace } from '@/modules/workspace/workspace.model.js';
-import { logActivity } from '@/modules/log/log.service.js';
-import { env } from '@/config/env.js';
-import { AppError } from '@/utils/appError.js';
-import { PLANS } from '@/constants/plans.js';
-import { paginate, paginationMeta } from '@/utils/pagination.js';
-import logger from '@/utils/logger.js';
+import { Workspace } from '../../modules/workspace/workspace.model.js';
+import { logActivity } from '../../modules/log/log.service.js';
+import { env } from '../../config/env.js';
+import { AppError } from '../../utils/appError.js';
+import { PLANS } from '../../constants/plans.js';
+import { paginate, paginationMeta } from '../../utils/pagination.js';
+import logger from '../../utils/logger.js';
 const razorpay = new Razorpay({
     key_id: env.RAZORPAY_KEY_ID,
     key_secret: env.RAZORPAY_KEY_SECRET,

@@ -1,5 +1,5 @@
-import { ROLE_HIERARCHY } from '@/constants/roles.js';
-import { AppError } from '@/utils/appError.js';
+import { ROLE_HIERARCHY } from '../constants/roles.js';
+import { AppError } from '../utils/appError.js';
 /**
  * Role-based access control middleware.
  *

@@ -1,4 +1,4 @@
-import { type Role } from '@/constants/roles.js';
+import { type Role } from '../../constants/roles.js';
 import type { WorkspaceWithRole } from './workspace.types.js';
 export declare function createWorkspace(userId: string, name: string): Promise<import("./workspace.model.js").IWorkspaceDocument & Required<{
     _id: import("mongoose").Types.ObjectId;

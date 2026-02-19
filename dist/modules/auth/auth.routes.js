@@ -1,9 +1,9 @@
 import { OpenAPIHono, createRoute } from '@hono/zod-openapi';
 import { sendOtpSchema, verifyOtpSchema, registerSchema, refreshSchema, updateMeSchema, AuthSendOtpData, AuthVerifyOtpData, AuthRegisterData, AuthTokensData, AuthLogoutData, AuthProfileData, } from './auth.schema.js';
 import { handleSendOtp, handleVerifyOtp, handleRegister, handleRefresh, handleLogout, handleGetMe, handleUpdateMe, } from './auth.controller.js';
-import { authMiddleware } from '@/middleware/auth.middleware.js';
-import { successSchema } from '@/openapi/schemas.js';
-import { commonErrors, publicErrors } from '@/openapi/helpers.js';
+import { authMiddleware } from '../../middleware/auth.middleware.js';
+import { successSchema } from '../../openapi/schemas.js';
+import { commonErrors, publicErrors } from '../../openapi/helpers.js';
 const authRoutes = new OpenAPIHono();
 // ── Public routes ────────────────────────────────────────────────────
 const sendOtpRoute = createRoute({

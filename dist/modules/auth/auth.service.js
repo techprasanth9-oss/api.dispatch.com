@@ -1,13 +1,13 @@
 import { nanoid } from 'nanoid';
 import { User, OTP } from './auth.model.js';
-import { redis } from '@/config/redis.js';
-import { env } from '@/config/env.js';
-import { publish } from '@/infrastructure/queue/publisher.js';
-import { generateOtp, hashOtp, verifyOtp as compareOtp } from '@/utils/otp.js';
-import { signAccessToken, signRefreshToken, verifyRefreshToken, revokeRefreshToken } from '@/utils/jwt.js';
-import { AppError } from '@/utils/appError.js';
-import { QUEUES } from '@/constants/queues.js';
-import { createWorkspace } from '@/modules/workspace/workspace.service.js';
+import { redis } from '../../config/redis.js';
+import { env } from '../../config/env.js';
+import { publish } from '../../infrastructure/queue/publisher.js';
+import { generateOtp, hashOtp, verifyOtp as compareOtp } from '../../utils/otp.js';
+import { signAccessToken, signRefreshToken, verifyRefreshToken, revokeRefreshToken } from '../../utils/jwt.js';
+import { AppError } from '../../utils/appError.js';
+import { QUEUES } from '../../constants/queues.js';
+import { createWorkspace } from '../../modules/workspace/workspace.service.js';
 // ── Redis key prefixes ──────────────────────────────────────────────
 const OTP_RATE_PREFIX = 'otp_rate:';
 const REG_TOKEN_PREFIX = 'reg:';

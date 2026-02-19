@@ -1,6 +1,6 @@
 import { ActivityLog } from './log.model.js';
-import { paginate, paginationMeta } from '@/utils/pagination.js';
-import logger from '@/utils/logger.js';
+import { paginate, paginationMeta } from '../../utils/pagination.js';
+import logger from '../../utils/logger.js';
 // ── logActivity (fire-and-forget) ───────────────────────────────────
 export async function logActivity(params) {
     try {

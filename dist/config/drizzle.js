@@ -6,7 +6,7 @@ import { nanoid } from 'nanoid';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { env } from './env.js';
-import logger from '@/utils/logger.js';
+import logger from '../utils/logger.js';
 // ── Schema (mirrors drizzle/schema.ts for runtime use) ──────────
 export const superAdmins = pgTable('super_admins', {
     id: text('id').primaryKey().$defaultFn(() => nanoid()),

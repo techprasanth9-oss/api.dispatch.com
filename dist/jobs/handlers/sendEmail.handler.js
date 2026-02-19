@@ -1,5 +1,5 @@
-import { getEmailProvider } from '@/infrastructure/email/index.js';
-import logger from '@/utils/logger.js';
+import { getEmailProvider } from '../../infrastructure/email/index.js';
+import logger from '../../utils/logger.js';
 export async function handleSendEmail(payload) {
     const { to, subject, html } = payload;
     const provider = getEmailProvider();

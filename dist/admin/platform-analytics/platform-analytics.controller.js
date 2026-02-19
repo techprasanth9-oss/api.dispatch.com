@@ -1,6 +1,6 @@
 import * as platformAnalyticsService from './platform-analytics.service.js';
-import { success } from '@/utils/response.js';
-import { MSG } from '@/constants/messages.js';
+import { success } from '../../utils/response.js';
+import { MSG } from '../../constants/messages.js';
 export async function handleGetOverview(c) {
     const data = await platformAnalyticsService.getOverview();
     return c.json(success(data, MSG.ADMIN.OVERVIEW_FETCHED), 200);

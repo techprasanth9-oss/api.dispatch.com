@@ -1,8 +1,8 @@
 import * as assetService from './asset.service.js';
-import { success } from '@/utils/response.js';
-import { AppError } from '@/utils/appError.js';
-import { ERR } from '@/constants/errors.js';
-import { MSG } from '@/constants/messages.js';
+import { success } from '../../utils/response.js';
+import { AppError } from '../../utils/appError.js';
+import { ERR } from '../../constants/errors.js';
+import { MSG } from '../../constants/messages.js';
 export async function handleUpload(c) {
     const wsId = c.req.param('wsId');
     const userId = c.get('userId');

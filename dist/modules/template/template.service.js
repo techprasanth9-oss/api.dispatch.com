@@ -1,11 +1,11 @@
 import ejs from 'ejs';
 import { Template } from './template.model.js';
-import { Workspace } from '@/modules/workspace/workspace.model.js';
+import { Workspace } from '../../modules/workspace/workspace.model.js';
 import { compileTemplate } from './renderer/index.js';
-import { logActivity } from '@/modules/log/log.service.js';
-import { uniqueSlug } from '@/utils/slug.js';
-import { AppError } from '@/utils/appError.js';
-import { paginate, paginationMeta } from '@/utils/pagination.js';
+import { logActivity } from '../../modules/log/log.service.js';
+import { uniqueSlug } from '../../utils/slug.js';
+import { AppError } from '../../utils/appError.js';
+import { paginate, paginationMeta } from '../../utils/pagination.js';
 // ── Heavy fields excluded from list queries ──────────────────────────
 const LIST_EXCLUDE = '-editorData -compiledEjs -compiledMjml -compiledHtml';
 // ── create ──────────────────────────────────────────────────────────

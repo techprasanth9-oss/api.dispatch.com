@@ -1,10 +1,10 @@
-import { connectMongo } from '@/config/mongoose.js';
-import { connectRabbitMQ, getChannel } from '@/config/rabbitmq.js';
-import { QUEUES } from '@/constants/queues.js';
-import { consume } from '@/infrastructure/queue/consumer.js';
+import { connectMongo } from '../config/mongoose.js';
+import { connectRabbitMQ, getChannel } from '../config/rabbitmq.js';
+import { QUEUES } from '../constants/queues.js';
+import { consume } from '../infrastructure/queue/consumer.js';
 import { handleSendEmail } from './handlers/sendEmail.handler.js';
 import { handleCompileTemplate } from './handlers/compileTemplate.handler.js';
-import logger from '@/utils/logger.js';
+import logger from '../utils/logger.js';
 async function start() {
     // Connect to required services (Redis is imported lazily via email provider / env)
     await connectMongo();

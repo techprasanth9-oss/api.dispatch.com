@@ -1,9 +1,9 @@
 import { Block } from './block.model.js';
-import { toEjs } from '@/modules/template/renderer/toEjs.js';
-import { extractVariables } from '@/modules/template/renderer/variables.js';
-import { logActivity } from '@/modules/log/log.service.js';
-import { uniqueSlug } from '@/utils/slug.js';
-import { AppError } from '@/utils/appError.js';
+import { toEjs } from '../../modules/template/renderer/toEjs.js';
+import { extractVariables } from '../../modules/template/renderer/variables.js';
+import { logActivity } from '../../modules/log/log.service.js';
+import { uniqueSlug } from '../../utils/slug.js';
+import { AppError } from '../../utils/appError.js';
 // ── listGlobal ──────────────────────────────────────────────────────
 export async function listGlobal(category) {
     const query = { scope: 'global', status: 'active' };

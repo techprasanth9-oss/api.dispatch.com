@@ -1,9 +1,9 @@
 import mongoose from 'mongoose';
-import { redis } from '@/config/redis.js';
-import { Template } from '@/modules/template/template.model.js';
-import { WorkspaceMember } from '@/modules/workspace/member.model.js';
-import { Workspace } from '@/modules/workspace/workspace.model.js';
-import { ActivityLog } from '@/modules/log/log.model.js';
+import { redis } from '../../config/redis.js';
+import { Template } from '../../modules/template/template.model.js';
+import { WorkspaceMember } from '../../modules/workspace/member.model.js';
+import { Workspace } from '../../modules/workspace/workspace.model.js';
+import { ActivityLog } from '../../modules/log/log.model.js';
 const CACHE_TTL = 300; // 5 minutes
 // ── Redis cache helpers ─────────────────────────────────────────────
 async function getCache(key) {

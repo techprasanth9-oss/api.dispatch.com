@@ -1,6 +1,6 @@
 import * as blockService from './block.service.js';
-import { success } from '@/utils/response.js';
-import { MSG } from '@/constants/messages.js';
+import { success } from '../../utils/response.js';
+import { MSG } from '../../constants/messages.js';
 export async function handleListGlobal(c) {
     const category = c.req.query('category');
     const blocks = await blockService.listGlobal(category);

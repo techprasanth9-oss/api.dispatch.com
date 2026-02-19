@@ -2,7 +2,7 @@ import { toEjs } from './toEjs.js';
 import { toMjml } from './toMjml.js';
 import { extractVariables } from './variables.js';
 import mjml2html from 'mjml';
-import logger from '@/utils/logger.js';
+import logger from '../../../utils/logger.js';
 /**
  * Compile Editor.js JSON into all output formats:
  * - EJS template (email-safe HTML with <%= var %> syntax)

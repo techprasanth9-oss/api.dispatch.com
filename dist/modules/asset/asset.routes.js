@@ -1,11 +1,11 @@
 import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi';
 import { handleUpload, handleList, handleDelete } from './asset.controller.js';
 import { listAssetsQuerySchema, AssetItemData, AssetDeleteData } from './asset.schema.js';
-import { authMiddleware } from '@/middleware/auth.middleware.js';
-import { workspaceMiddleware } from '@/middleware/workspace.middleware.js';
-import { rbac } from '@/middleware/rbac.middleware.js';
-import { successSchema, paginatedSchema } from '@/openapi/schemas.js';
-import { commonErrors } from '@/openapi/helpers.js';
+import { authMiddleware } from '../../middleware/auth.middleware.js';
+import { workspaceMiddleware } from '../../middleware/workspace.middleware.js';
+import { rbac } from '../../middleware/rbac.middleware.js';
+import { successSchema, paginatedSchema } from '../../openapi/schemas.js';
+import { commonErrors } from '../../openapi/helpers.js';
 const assetRoutes = new OpenAPIHono();
 assetRoutes.use('*', authMiddleware, workspaceMiddleware);
 const uploadRoute = createRoute({

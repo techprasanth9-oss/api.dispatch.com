@@ -1,8 +1,8 @@
 import { ZodError } from 'zod';
-import { AppError } from '@/utils/appError.js';
-import { errorResponse } from '@/utils/response.js';
-import { ERR } from '@/constants/errors.js';
-import logger from '@/utils/logger.js';
+import { AppError } from '../utils/appError.js';
+import { errorResponse } from '../utils/response.js';
+import { ERR } from '../constants/errors.js';
+import logger from '../utils/logger.js';
 /**
  * Global Hono error handler.
  *

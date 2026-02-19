@@ -1,6 +1,6 @@
 import * as templateService from './template.service.js';
-import { success } from '@/utils/response.js';
-import { MSG } from '@/constants/messages.js';
+import { success } from '../../utils/response.js';
+import { MSG } from '../../constants/messages.js';
 export async function handleCreate(c) {
     const wsId = c.req.param('wsId');
     const userId = c.get('userId');

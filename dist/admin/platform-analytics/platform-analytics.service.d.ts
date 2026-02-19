@@ -19,12 +19,12 @@ export declare function getOverview(): Promise<Record<string, unknown> | {
 export declare function getRevenue(period?: string): Promise<Record<string, unknown> | {
     mrr: number;
     totalRevenue: number;
-    recentPayments: (mongoose.FlattenMaps<import("@/modules/billing/billing.model.js").IPaymentEventDocument> & Required<{
+    recentPayments: (mongoose.FlattenMaps<import("../../modules/billing/billing.model.js").IPaymentEventDocument> & Required<{
         _id: mongoose.Types.ObjectId;
     }> & {
         __v: number;
     })[];
-    failedPayments: (mongoose.FlattenMaps<import("@/modules/billing/billing.model.js").IPaymentEventDocument> & Required<{
+    failedPayments: (mongoose.FlattenMaps<import("../../modules/billing/billing.model.js").IPaymentEventDocument> & Required<{
         _id: mongoose.Types.ObjectId;
     }> & {
         __v: number;

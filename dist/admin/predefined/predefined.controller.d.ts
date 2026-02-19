@@ -1,5 +1,5 @@
 import type { Context } from 'hono';
-import type { AdminEnv } from '@/types/context.js';
+import type { AdminEnv } from '../../types/context.js';
 export declare function handleListTemplates(c: Context<AdminEnv>): Promise<Response & import("hono").TypedResponse<{
     success: true;
     message: string;

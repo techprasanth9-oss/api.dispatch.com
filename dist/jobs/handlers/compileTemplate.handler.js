@@ -1,6 +1,6 @@
-import { Template } from '@/modules/template/template.model.js';
-import { compileTemplate } from '@/modules/template/renderer/index.js';
-import logger from '@/utils/logger.js';
+import { Template } from '../../modules/template/template.model.js';
+import { compileTemplate } from '../../modules/template/renderer/index.js';
+import logger from '../../utils/logger.js';
 export async function handleCompileTemplate(payload) {
     const { templateId } = payload;
     const template = await Template.findById(templateId);

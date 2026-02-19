@@ -1,5 +1,5 @@
 import type { Context } from 'hono';
-import type { AppEnv } from '@/types/context.js';
+import type { AppEnv } from '../../types/context.js';
 export declare function handleDashboard(c: Context<AppEnv>): Promise<Response & import("hono").TypedResponse<{
     success: true;
     message: string;

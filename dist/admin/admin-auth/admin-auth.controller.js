@@ -1,6 +1,6 @@
 import * as adminAuthService from './admin-auth.service.js';
-import { success } from '@/utils/response.js';
-import { MSG } from '@/constants/messages.js';
+import { success } from '../../utils/response.js';
+import { MSG } from '../../constants/messages.js';
 export async function handleLogin(c) {
     const { email, password } = await c.req.json();
     const data = await adminAuthService.login(email, password);
