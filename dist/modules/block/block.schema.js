@@ -1,0 +1,41 @@
+import { z } from '@hono/zod-openapi';
+import { BLOCK_CATEGORIES } from './block.model.js';
+// ── Request schemas ──────────────────────────────────────────────────
+export const createBlockSchema = z.object({
+    name: z.string().min(1).max(200),
+    category: z.enum(BLOCK_CATEGORIES),
+    editorData: z.object({ blocks: z.array(z.any()) }),
+    sortOrder: z.number().int().min(0).optional(),
+});
+export const updateBlockSchema = z.object({
+    name: z.string().min(1).max(200).optional(),
+    category: z.enum(BLOCK_CATEGORIES).optional(),
+    editorData: z.object({ blocks: z.array(z.any()) }).optional(),
+    sortOrder: z.number().int().min(0).optional(),
+    status: z.enum(['active', 'archived']).optional(),
+});
+// ── Query schema ─────────────────────────────────────────────────────
+export const blockCategoryQuerySchema = z.object({
+    category: z.string().optional(),
+});
+// ── Response data schemas ────────────────────────────────────────────
+export const BlockItemData = z
+    .object({
+    _id: z.string(),
+    scope: z.enum(['global', 'workspace']),
+    workspaceId: z.string().nullable(),
+    createdBy: z.string().nullable(),
+    name: z.string(),
+    slug: z.string(),
+    category: z.string(),
+    editorData: z.record(z.unknown()),
+    compiledHtml: z.string().nullable(),
+    sortOrder: z.number(),
+    status: z.enum(['active', 'archived']),
+    createdAt: z.string(),
+    updatedAt: z.string(),
+})
+    .openapi('BlockItemData');
+export const BlockDeleteData = z
+    .object({})
+    .openapi('BlockDeleteData');
