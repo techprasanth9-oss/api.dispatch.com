@@ -1,0 +1,8 @@
+.env*
+instructions/
+
+minio-data/
+docs/
+node_modules/
+
+minio

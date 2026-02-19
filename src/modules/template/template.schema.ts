@@ -1,0 +1,85 @@
+import { z } from '@hono/zod-openapi';
+
+// ── Request schemas ──────────────────────────────────────────────────
+
+export const createTemplateSchema = z.object({
+  name: z.string().min(1).max(200),
+  categoryId: z.string().optional(),
+  description: z.string().max(500).optional(),
+  subjectLine: z.string().max(200).optional(),
+  editorData: z.object({ blocks: z.array(z.any()) }),
+  status: z.enum(['draft', 'published']).optional(),
+});
+
+export const updateTemplateSchema = z.object({
+  name: z.string().min(1).max(200).optional(),
+  categoryId: z.string().nullable().optional(),
+  description: z.string().max(500).optional(),
+  subjectLine: z.string().max(200).optional(),
+  editorData: z.object({ blocks: z.array(z.any()) }).optional(),
+  status: z.enum(['draft', 'published']).optional(),
+});
+
+export const exportTemplateSchema = z.object({
+  format: z.enum(['ejs', 'mjml', 'html']),
+  variables: z.record(z.string()).optional(),
+});
+
+export const previewTemplateSchema = z.object({
+  variables: z.record(z.string()),
+});
+
+export const listTemplatesSchema = z.object({
+  category: z.string().optional(),
+  status: z.enum(['draft', 'published']).optional(),
+  search: z.string().optional(),
+  page: z.coerce.number().min(1).default(1),
+  limit: z.coerce.number().min(1).max(50).default(20),
+});
+
+export const galleryQuerySchema = z.object({
+  category: z.string().optional(),
+});
+
+export type CreateTemplateInput = z.infer<typeof createTemplateSchema>;
+export type UpdateTemplateInput = z.infer<typeof updateTemplateSchema>;
+export type ExportTemplateInput = z.infer<typeof exportTemplateSchema>;
+export type PreviewTemplateInput = z.infer<typeof previewTemplateSchema>;
+export type ListTemplatesInput = z.infer<typeof listTemplatesSchema>;
+
+// ── Response data schemas ────────────────────────────────────────────
+
+export const TemplateItemData = z
+  .object({
+    _id: z.string(),
+    workspaceId: z.string().optional(),
+    createdBy: z.string().optional(),
+    name: z.string(),
+    slug: z.string(),
+    categoryId: z.string().nullable().optional(),
+    description: z.string().optional(),
+    subjectLine: z.string().optional(),
+    editorData: z.record(z.unknown()),
+    compiledHtml: z.string().nullable().optional(),
+    status: z.enum(['draft', 'published']),
+    createdAt: z.string(),
+    updatedAt: z.string(),
+  })
+  .openapi('TemplateItemData');
+
+export const TemplateExportData = z
+  .object({
+    format: z.string(),
+    content: z.string(),
+  })
+  .openapi('TemplateExportData');
+
+export const TemplatePreviewData = z
+  .object({
+    html: z.string(),
+  })
+  .openapi('TemplatePreviewData');
+
+export const TemplateDeleteData = z
+  .object({})
+  .openapi('TemplateDeleteData');
