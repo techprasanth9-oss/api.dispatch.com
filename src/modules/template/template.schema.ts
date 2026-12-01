@@ -64,14 +64,15 @@ export const TemplateRenderData = z
   .openapi('TemplateRenderData');
 
 /**
- * Test-send accepts the builder's already-compiled HTML so a draft can be
- * tested before it's saved as a template. Sends through the workspace's
- * configured ESP (or platform-default Resend for now).
+ * Test-send takes the builder document, not HTML: the server renders it
+ * itself, so the endpoint can't be used to relay arbitrary HTML through
+ * the platform's sending domain. Drafts can be tested before saving.
  */
 export const testSendTemplateSchema = z.object({
-  to: z.array(z.string().email()).min(1).max(10),
+  to: z.array(z.string().email()).min(1).max(5),
   subject: z.string().min(1).max(200),
-  html: z.string().min(1),
+  editorData: editorDataSchema,
+  variables: z.record(z.string()).optional(),
 });
 export type TestSendTemplateInput = z.infer<typeof testSendTemplateSchema>;
 

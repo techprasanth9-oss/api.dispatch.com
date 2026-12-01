@@ -1,3 +1,4 @@
+import { rateLimiter } from '@/middleware/rateLimiter.middleware.js';
 import { OpenAPIHono, createRoute } from '@hono/zod-openapi';
 import {
   sendOtpSchema,
@@ -33,6 +34,7 @@ const authRoutes = new OpenAPIHono<AppEnv>();
 const sendOtpRoute = createRoute({
   method: 'post',
   path: '/otp/send',
+  middleware: [rateLimiter({ keyPrefix: 'otp-send', windowMs: 10 * 60_000, max: 5 })] as const,
   tags: ['Auth'],
   summary: 'Send OTP to email',
   request: { body: { content: { 'application/json': { schema: sendOtpSchema } } } },
@@ -46,6 +48,7 @@ authRoutes.openapi(sendOtpRoute, handleSendOtp as any);
 const verifyOtpRoute = createRoute({
   method: 'post',
   path: '/otp/verify',
+  middleware: [rateLimiter({ keyPrefix: 'otp-verify', windowMs: 10 * 60_000, max: 10 })] as const,
   tags: ['Auth'],
   summary: 'Verify OTP code',
   request: { body: { content: { 'application/json': { schema: verifyOtpSchema } } } },
@@ -59,6 +62,7 @@ authRoutes.openapi(verifyOtpRoute, handleVerifyOtp as any);
 const registerRoute = createRoute({
   method: 'post',
   path: '/register',
+  middleware: [rateLimiter({ keyPrefix: 'register', windowMs: 60 * 60_000, max: 10 })] as const,
   tags: ['Auth'],
   summary: 'Register new user and workspace',
   request: { body: { content: { 'application/json': { schema: registerSchema } } } },

@@ -1,3 +1,4 @@
+import { rateLimiter } from '@/middleware/rateLimiter.middleware.js';
 import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi';
 import {
   createTemplateSchema,
@@ -205,15 +206,19 @@ const copyFromGalleryRoute = createRoute({
 templateRoutes.openapi(copyFromGalleryRoute, handleCopyFromGallery as any);
 
 // POST /workspaces/{wsId}/templates/test-send
-// Delivers compiled HTML from the builder to a small recipient list.
-// No tplId in path — drafts can be tested before save.
+// Renders the builder document and sends it to a small recipient list.
+// No tplId in path — drafts can be tested before save. Rate-limited per
+// workspace to stop the endpoint being used for bulk sending.
 const testSendRoute = createRoute({
   method: 'post',
   path: '/test-send',
   tags: ['Templates'],
-  summary: 'Send a test email with builder-compiled HTML',
+  summary: 'Send a test email of a builder document',
   security: [{ BearerAuth: [] }],
-  middleware: [rbac('manager')] as const,
+  middleware: [
+    rbac('manager'),
+    rateLimiter({ keyPrefix: 'test-send', windowMs: 60 * 60_000, max: 20, key: (c) => c.req.param('wsId') }),
+  ] as const,
   request: {
     body: { content: { 'application/json': { schema: testSendTemplateSchema } } },
   },

@@ -493,14 +493,14 @@ export async function copyFromGallery(
 }
 
 // ── testSend ────────────────────────────────────────────────────────
-// Ships compiled HTML straight to a small recipient list via the
-// workspace's configured ESP (falls back to platform Resend). Used by
-// the builder's "Send test email" button — no template save required.
+// Renders the builder document server-side and sends it to a small
+// recipient list via the workspace's configured ESP (falls back to
+// platform Resend). No template save required.
 
 export async function testSend(
   workspaceId: string,
   userId: string,
-  input: { to: string[]; subject: string; html: string },
+  input: { to: string[]; subject: string; editorData: Record<string, unknown>; variables?: Record<string, string> },
 ) {
   // Verify workspace exists + not deleted. Membership + role already
   // enforced upstream by workspaceMiddleware + rbac('manager').
@@ -510,6 +510,9 @@ export async function testSend(
   }).lean();
   if (!workspace) throw AppError.notFound('Workspace');
 
+  const compiled = compileTemplate(input.editorData);
+  const html = substituteVariables(compiled.compiledHtml, input.variables, compiled.variables);
+
   // Route through workspace's active BYO-ESP if one is set up, else platform default
   const provider = await resolveEmailProvider(workspaceId);
 
@@ -518,7 +521,7 @@ export async function testSend(
       provider.send({
         to,
         subject: `[Test] ${input.subject}`,
-        html: input.html,
+        html,
       }),
     ),
   );

@@ -1,4 +1,6 @@
-import type { MiddlewareHandler } from 'hono';
+import type { Context, MiddlewareHandler } from 'hono';
+import { getConnInfo } from '@hono/node-server/conninfo';
+import { env } from '@/config/env.js';
 import { AppError } from '@/utils/appError.js';
 
 /**
@@ -19,6 +21,24 @@ interface RateLimitConfig {
   max: number;
   /** Unique key prefix per route group — prevents different routes sharing counters. */
   keyPrefix: string;
+  /** What to count against. Defaults to the client IP. */
+  key?: (c: Context) => string | undefined;
+}
+
+/**
+ * Client IP. Forwarding headers are only trusted when TRUST_PROXY is set,
+ * because any client can send them.
+ */
+export function clientIp(c: Context): string {
+  if (env.TRUST_PROXY) {
+    const forwarded = c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? c.req.header('x-real-ip');
+    if (forwarded) return forwarded;
+  }
+  try {
+    return getConnInfo(c).remote.address ?? 'unknown';
+  } catch {
+    return 'unknown';
+  }
 }
 
 // Map<key, sorted timestamps within window>
@@ -39,10 +59,7 @@ export function rateLimiter(config: RateLimitConfig): MiddlewareHandler {
   const { windowMs, max, keyPrefix } = config;
 
   return async (c, next) => {
-    const identifier =
-      c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ??
-      c.req.header('x-real-ip') ??
-      'unknown';
+    const identifier = config.key?.(c) ?? clientIp(c);
 
     const key = `${keyPrefix}:${identifier}`;
     const now = Date.now();

@@ -84,8 +84,10 @@ export async function sendOtp(email: string) {
   // 3. Generate + hash OTP
   const code = generateOtp();
   const hashedCode = await hashOtp(code);
-  // Dev convenience — remove or gate on NODE_ENV before shipping to real users
-  logger.info({ email, code }, '[auth] OTP generated (dev-visible)');
+  // Never log codes outside local development
+  if (env.NODE_ENV === 'development') {
+    logger.debug({ email, code }, '[auth] OTP generated (dev only)');
+  }
 
   // 4. Determine purpose (for analytics; register vs login)
   const existingUser = await User.findOne({ email }).lean();

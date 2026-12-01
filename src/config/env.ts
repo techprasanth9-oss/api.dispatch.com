@@ -54,6 +54,13 @@ const envSchema = z.object({
   // ESP credential encryption — 32-byte hex (64 chars).
   // Dev auto-derives if missing; production errors on first use.
   ENCRYPTION_KEY: z.string().optional(),
+
+  // Set to "true" only behind a reverse proxy that overwrites X-Forwarded-For;
+  // otherwise clients could spoof their IP to dodge rate limits.
+  TRUST_PROXY: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
 });
 
 const parsed = envSchema.safeParse(process.env);

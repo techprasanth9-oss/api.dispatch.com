@@ -1,3 +1,4 @@
+import { rateLimiter } from '@/middleware/rateLimiter.middleware.js';
 import { OpenAPIHono, createRoute } from '@hono/zod-openapi';
 import { handleLogin, handleRefresh, handleGetMe } from './admin-auth.controller.js';
 import { adminAuthMiddleware } from './admin-auth.middleware.js';
@@ -12,6 +13,7 @@ const adminAuthRoutes = new OpenAPIHono<AdminEnv>();
 const loginRoute = createRoute({
   method: 'post',
   path: '/login',
+  middleware: [rateLimiter({ keyPrefix: 'admin-login', windowMs: 15 * 60_000, max: 5 })] as const,
   tags: ['Admin - Auth'],
   summary: 'Admin login with email and password',
   request: { body: { content: { 'application/json': { schema: loginSchema } } } },

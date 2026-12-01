@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 
 const SALT_ROUNDS = 10;
@@ -8,7 +9,8 @@ const SALT_ROUNDS = 10;
  *   generateOtp()  →  '482917'
  */
 export function generateOtp(): string {
-  return Math.floor(100_000 + Math.random() * 900_000).toString();
+  // CSPRNG: Math.random() output is predictable enough to guess codes
+  return randomInt(100_000, 1_000_000).toString();
 }
 
 /**
