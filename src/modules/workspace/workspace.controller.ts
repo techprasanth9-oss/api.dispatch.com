@@ -27,7 +27,8 @@ export async function handleListMyWorkspaces(c: Context<AppEnv>) {
 export async function handleGetWorkspace(c: Context<AppEnv>) {
   const wsId = c.req.param('wsId');
   const workspace = await workspaceService.getWorkspace(wsId);
-  return c.json(success(workspace, MSG.WORKSPACE.FETCHED), 200);
+  // Caller's role lets the UI hide actions they aren't allowed to take
+  return c.json(success({ ...workspace, role: c.get('role') }, MSG.WORKSPACE.FETCHED), 200);
 }
 
 export async function handleUpdateWorkspace(c: Context<AppEnv>) {
