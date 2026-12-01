@@ -1,16 +1,48 @@
 import ejs from 'ejs';
-import { Template } from './template.model.js';
+import { Template, TemplateVersion } from './template.model.js';
 import { Workspace } from '@/modules/workspace/workspace.model.js';
 import { compileTemplate } from './renderer/index.js';
 import { logActivity } from '@/modules/log/log.service.js';
 import { uniqueSlug } from '@/utils/slug.js';
 import { AppError } from '@/utils/appError.js';
 import { paginate, paginationMeta } from '@/utils/pagination.js';
+import { resolveEmailProvider } from '@/infrastructure/email/index.js';
+import logger from '@/utils/logger.js';
 import type { FilterQuery } from 'mongoose';
 import type { ITemplateDoc } from './template.model.js';
 
 // ── Heavy fields excluded from list queries ──────────────────────────
 const LIST_EXCLUDE = '-editorData -compiledEjs -compiledMjml -compiledHtml';
+
+// ── Variable merge helper ────────────────────────────────────────────
+// Auto-detected variables (from compileTemplate) + user overrides.
+// Same slug: user override wins. Auto-detected variables not overridden
+// are preserved. User-only variables (not yet used in content) are kept.
+
+type TemplateVariable = {
+  slug: string;
+  name: string;
+  type?: string;
+  defaultValue?: string | null;
+};
+
+function mergeVariables(
+  detected: TemplateVariable[] | undefined,
+  overrides: TemplateVariable[] | undefined,
+): TemplateVariable[] {
+  const map = new Map<string, TemplateVariable>();
+  for (const v of detected ?? []) map.set(v.slug, v);
+  for (const v of overrides ?? []) {
+    const existing = map.get(v.slug);
+    map.set(v.slug, {
+      slug: v.slug,
+      name: v.name || existing?.name || v.slug,
+      type: v.type || existing?.type || 'string',
+      defaultValue: v.defaultValue ?? existing?.defaultValue ?? null,
+    });
+  }
+  return Array.from(map.values());
+}
 
 // ── create ──────────────────────────────────────────────────────────
 
@@ -24,6 +56,7 @@ export async function create(
     subjectLine?: string;
     editorData: Record<string, unknown>;
     status?: 'draft' | 'published';
+    variables?: Array<{ slug: string; name: string; type?: string; defaultValue?: string | null }>;
   },
 ) {
   // 1. Check plan limit
@@ -44,6 +77,10 @@ export async function create(
   const compiled = compileTemplate(data.editorData);
 
   // 4. Create template
+  //    Variables: user-provided overrides win over auto-detected ones for the
+  //    same slug. Auto-detected variables not in the override list are kept.
+  const variables = mergeVariables(compiled.variables, data.variables);
+
   const template = await Template.create({
     workspaceId,
     createdBy: userId,
@@ -56,9 +93,12 @@ export async function create(
     compiledEjs: compiled.compiledEjs,
     compiledMjml: compiled.compiledMjml,
     compiledHtml: compiled.compiledHtml,
-    variables: compiled.variables,
+    variables,
     status: data.status ?? 'draft',
   });
+
+  // Snapshot v1 so the history list is never empty
+  await snapshotVersion(template, userId, 'Initial version');
 
   await logActivity({
     workspaceId,
@@ -83,6 +123,7 @@ export async function update(
     subjectLine?: string;
     editorData?: Record<string, unknown>;
     status?: 'draft' | 'published';
+    variables?: Array<{ slug: string; name: string; type?: string; defaultValue?: string | null }>;
   },
 ) {
   const template = await Template.findOne({ _id: templateId, workspaceId, deletedAt: null });
@@ -100,18 +141,27 @@ export async function update(
   if (data.subjectLine !== undefined) template.subjectLine = data.subjectLine;
   if (data.status !== undefined) template.status = data.status;
 
-  // If editorData changed → recompile + bump version
-  if (data.editorData !== undefined) {
-    const compiled = compileTemplate(data.editorData);
-    template.editorData = data.editorData;
+  // If editorData changed → recompile + bump version + snapshot for history
+  const editorDataChanged = data.editorData !== undefined;
+  if (editorDataChanged) {
+    const compiled = compileTemplate(data.editorData!);
+    template.editorData = data.editorData!;
     template.compiledEjs = compiled.compiledEjs;
     template.compiledMjml = compiled.compiledMjml;
     template.compiledHtml = compiled.compiledHtml;
-    template.variables = compiled.variables;
+    // Merge: recompiled auto-detected variables + user-provided overrides (if any)
+    template.variables = mergeVariables(compiled.variables, data.variables) as any;
     template.version += 1;
+  } else if (data.variables !== undefined) {
+    // Variables-only update — apply overrides on top of existing template.variables
+    template.variables = mergeVariables(template.variables as any, data.variables) as any;
   }
 
   await template.save();
+
+  if (editorDataChanged) {
+    await snapshotVersion(template, userId);
+  }
 
   await logActivity({
     workspaceId,
@@ -121,6 +171,35 @@ export async function update(
   });
 
   return template.toObject();
+}
+
+// ── snapshotVersion (internal helper) ───────────────────────────────
+// Persists a copy of the current template state as a TemplateVersion.
+// Called from create() + update() so users can browse and restore.
+
+async function snapshotVersion(
+  template: any,
+  userId: string,
+  changeNote: string | null = null,
+) {
+  try {
+    await TemplateVersion.create({
+      templateId: template._id,
+      workspaceId: template.workspaceId,
+      version: template.version,
+      name: template.name,
+      editorData: template.editorData,
+      compiledHtml: template.compiledHtml,
+      variables: template.variables,
+      changeNote,
+      createdBy: userId,
+    });
+  } catch (err) {
+    // Non-critical — snapshot failure shouldn't fail the save.
+    // Log it if a real logger is around; silently swallow otherwise.
+    // eslint-disable-next-line no-console
+    console.warn('[templates] version snapshot failed', err);
+  }
 }
 
 // ── list ─────────────────────────────────────────────────────────────
@@ -396,4 +475,145 @@ export async function copyFromGallery(
   });
 
   return copy.toObject();
+}
+
+// ── testSend ────────────────────────────────────────────────────────
+// Ships compiled HTML straight to a small recipient list via the
+// workspace's configured ESP (falls back to platform Resend). Used by
+// the builder's "Send test email" button — no template save required.
+
+export async function testSend(
+  workspaceId: string,
+  userId: string,
+  input: { to: string[]; subject: string; html: string },
+) {
+  // Verify workspace exists + not deleted. Membership + role already
+  // enforced upstream by workspaceMiddleware + rbac('manager').
+  const workspace = await Workspace.findOne({
+    _id: workspaceId,
+    deletedAt: null,
+  }).lean();
+  if (!workspace) throw AppError.notFound('Workspace');
+
+  // Route through workspace's active BYO-ESP if one is set up, else platform default
+  const provider = await resolveEmailProvider(workspaceId);
+
+  const results = await Promise.allSettled(
+    input.to.map((to) =>
+      provider.send({
+        to,
+        subject: `[Test] ${input.subject}`,
+        html: input.html,
+      }),
+    ),
+  );
+
+  const delivered = results.filter((r) => r.status === 'fulfilled').length;
+  const failed = results.length - delivered;
+
+  const messageId =
+    results.find((r) => r.status === 'fulfilled')?.status === 'fulfilled'
+      ? (results.find((r) => r.status === 'fulfilled') as PromiseFulfilledResult<{
+          messageId: string
+        }>).value.messageId
+      : '';
+
+  if (delivered === 0) {
+    // Grab a representative error to surface
+    const firstFail = results.find((r) => r.status === 'rejected') as
+      | PromiseRejectedResult
+      | undefined;
+    logger.error({ err: firstFail?.reason, workspaceId }, '[templates] test send failed');
+    throw AppError.badRequest(
+      'TEST_SEND_FAILED',
+      firstFail?.reason?.message ?? 'Failed to deliver test email.',
+    );
+  }
+
+  await logActivity({
+    workspaceId,
+    userId,
+    action: 'template.test_sent',
+    metadata: { recipients: input.to.length, delivered, failed },
+  });
+
+  return { messageId, delivered };
+}
+
+// ── listVersions ────────────────────────────────────────────────────
+// Newest first. Paginated (default 20/page) so a busy template doesn't
+// blow up the response.
+
+export async function listVersions(
+  workspaceId: string,
+  templateId: string,
+  query: { page?: number; limit?: number },
+) {
+  // Verify template ownership before exposing history
+  const template = await Template.findOne({
+    _id: templateId,
+    workspaceId,
+    deletedAt: null,
+  }).select('_id').lean();
+  if (!template) throw AppError.notFound('Template');
+
+  const { skip, limit } = paginate(query);
+  const [versions, total] = await Promise.all([
+    TemplateVersion.find({ templateId })
+      .select('-editorData -compiledHtml') // heavy fields excluded from list
+      .sort({ version: -1 })
+      .skip(skip)
+      .limit(limit)
+      .lean(),
+    TemplateVersion.countDocuments({ templateId }),
+  ]);
+
+  return { versions, meta: paginationMeta(total, query) };
+}
+
+// ── restoreVersion ──────────────────────────────────────────────────
+// Applies a historical version as the current template state. This is
+// itself an update — the current pre-restore state gets snapshotted so
+// you can undo the restore by restoring the newer version.
+
+export async function restoreVersion(
+  workspaceId: string,
+  templateId: string,
+  versionId: string,
+  userId: string,
+) {
+  const template = await Template.findOne({
+    _id: templateId,
+    workspaceId,
+    deletedAt: null,
+  });
+  if (!template) throw AppError.notFound('Template');
+
+  const version = await TemplateVersion.findOne({
+    _id: versionId,
+    templateId,
+  }).lean();
+  if (!version) throw AppError.notFound('TemplateVersion');
+
+  // Recompile from the historical editorData so ejs/mjml/html stay in sync.
+  const compiled = compileTemplate(version.editorData);
+  template.editorData = version.editorData;
+  template.compiledEjs = compiled.compiledEjs;
+  template.compiledMjml = compiled.compiledMjml;
+  template.compiledHtml = compiled.compiledHtml;
+  template.variables = compiled.variables;
+  template.version += 1;
+  await template.save();
+
+  await snapshotVersion(template, userId, `Restored from v${version.version}`);
+
+  await logActivity({
+    workspaceId,
+    userId,
+    action: 'template.version_restored',
+    targetId: templateId,
+    metadata: { restoredFromVersion: version.version },
+  });
+
+  return template.toObject();
 }

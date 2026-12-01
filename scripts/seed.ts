@@ -1,9 +1,7 @@
 import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
-import { eq } from 'drizzle-orm';
 import { connectMongo } from '../src/config/mongoose.js';
-import { db, superAdmins } from '../src/config/drizzle.js';
-import { connectPostgres } from '../src/config/drizzle.js';
+import { SuperAdmin } from '../src/admin/admin-auth/admin-auth.model.js';
 import { Block } from '../src/modules/block/block.model.js';
 import { Template } from '../src/modules/template/template.model.js';
 import { Category } from '../src/modules/category/category.model.js';
@@ -18,21 +16,17 @@ import { compileTemplate } from '../src/modules/template/renderer/index.js';
 import { uniqueSlug } from '../src/utils/slug.js';
 
 // ═══════════════════════════════════════════════════════════════════
-// 1. SUPER ADMIN (PostgreSQL)
+// 1. SUPER ADMIN (MongoDB)
 // ═══════════════════════════════════════════════════════════════════
 
 async function seedSuperAdmin() {
   console.log('\n┌─────────────────────────────────────────────────┐');
-  console.log('│  Step 1/8: Seeding Super Admin (PostgreSQL)     │');
+  console.log('│  Step 1/8: Seeding Super Admin                  │');
   console.log('└─────────────────────────────────────────────────┘');
 
-  const email = 'admin@mailcraft.app';
+  const email = 'admin@mailix.io';
 
-  const [existing] = await db
-    .select({ id: superAdmins.id })
-    .from(superAdmins)
-    .where(eq(superAdmins.email, email))
-    .limit(1);
+  const existing = await SuperAdmin.findOne({ email }).select('_id');
 
   if (existing) {
     console.log('  ⏭  Super admin already exists, skipping...');
@@ -40,14 +34,14 @@ async function seedSuperAdmin() {
   }
 
   const hashedPassword = await bcrypt.hash('changeme123', 10);
-  await db.insert(superAdmins).values({
-    name: 'MailCraft Admin',
+  await SuperAdmin.create({
+    name: 'Mailix Admin',
     email,
     password: hashedPassword,
     status: 'active',
   });
 
-  console.log('  ✅ Super admin created (admin@mailcraft.app)');
+  console.log('  ✅ Super admin created (admin@mailix.io)');
 }
 
 // ═══════════════════════════════════════════════════════════════════
@@ -1642,12 +1636,8 @@ async function main() {
   const startTime = Date.now();
 
   console.log('\n╔═════════════════════════════════════════════════╗');
-  console.log('║        MAILCRAFT SEED SCRIPT                    ║');
+  console.log('║        MAILIX SEED SCRIPT                       ║');
   console.log('╚═════════════════════════════════════════════════╝');
-
-  console.log('\n⏳ Connecting to PostgreSQL (Neon)...');
-  await connectPostgres();
-  console.log('✅ PostgreSQL connected.');
 
   console.log('\n⏳ Connecting to MongoDB...');
   await connectMongo();

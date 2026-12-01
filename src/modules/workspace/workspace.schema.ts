@@ -8,7 +8,14 @@ export const createWorkspaceSchema = z.object({
 
 export const updateWorkspaceSchema = z.object({
   name: z.string().min(2).max(100).optional(),
-  logo: z.string().url().optional().nullable(),
+  // Data URL or hosted URL — both accepted for now.
+  logo: z.string().max(2_000_000).optional().nullable(),
+  website: z.string().url().max(500).optional().nullable(),
+  description: z.string().max(500).optional().nullable(),
+  industry: z.string().max(80).optional().nullable(),
+  companySize: z.string().max(20).optional().nullable(),
+  useCases: z.array(z.string().max(60)).max(20).optional(),
+  timezone: z.string().max(60).optional().nullable(),
   brandColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/, 'Must be a valid hex color').optional().nullable(),
   brandFont: z.string().max(100).optional().nullable(),
 });
@@ -40,6 +47,12 @@ export const WorkspaceItemData = z
     name: z.string(),
     slug: z.string(),
     logo: z.string().nullable().optional(),
+    website: z.string().nullable().optional(),
+    description: z.string().nullable().optional(),
+    industry: z.string().nullable().optional(),
+    companySize: z.string().nullable().optional(),
+    useCases: z.array(z.string()).optional(),
+    timezone: z.string().nullable().optional(),
     brandColor: z.string().nullable().optional(),
     brandFont: z.string().nullable().optional(),
     plan: z.string(),

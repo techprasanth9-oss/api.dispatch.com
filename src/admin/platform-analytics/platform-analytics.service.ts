@@ -1,5 +1,4 @@
 import mongoose from 'mongoose';
-import { redis } from '@/config/redis.js';
 import { Workspace } from '@/modules/workspace/workspace.model.js';
 import { User } from '@/modules/auth/auth.model.js';
 import { Template } from '@/modules/template/template.model.js';
@@ -8,17 +7,14 @@ import { PaymentEvent } from '@/modules/billing/billing.model.js';
 import { WorkspaceMember } from '@/modules/workspace/member.model.js';
 import { ActivityLog } from '@/modules/log/log.model.js';
 
-const CACHE_TTL = 300; // 5 minutes
+// Caching removed with the Redis strip. Platform stats hit Mongo directly.
 
-// ── Redis cache helpers ─────────────────────────────────────────
-
-async function getCache<T>(key: string): Promise<T | null> {
-  const data = await redis.get(key);
-  return data ? (JSON.parse(data) as T) : null;
+async function getCache<T>(_key: string): Promise<T | null> {
+  return null;
 }
 
-async function setCache(key: string, data: unknown): Promise<void> {
-  await redis.set(key, JSON.stringify(data), 'EX', CACHE_TTL);
+async function setCache(_key: string, _data: unknown): Promise<void> {
+  // no-op
 }
 
 // ── getOverview ─────────────────────────────────────────────────

@@ -4,14 +4,15 @@ import { WorkspaceMember } from './member.model.js';
 import { Subscription } from '@/modules/billing/billing.model.js';
 import { seedDefaults as seedDefaultCategories } from '@/modules/category/category.service.js';
 import { User } from '@/modules/auth/auth.model.js';
-import { getChannel } from '@/config/rabbitmq.js';
+import { resolveEmailProvider } from '@/infrastructure/email/index.js';
 import { logActivity } from '@/modules/log/log.service.js';
 import { uniqueSlug } from '@/utils/slug.js';
 import { AppError } from '@/utils/appError.js';
-import { QUEUES } from '@/constants/queues.js';
 import { PLANS } from '@/constants/plans.js';
 import { ROLES, ROLE_HIERARCHY, type Role } from '@/constants/roles.js';
+import logger from '@/utils/logger.js';
 import type { IWorkspace, WorkspaceWithRole } from './workspace.types.js';
+import type { UpdateWorkspaceInput } from './workspace.schema.js';
 
 // ── createWorkspace ─────────────────────────────────────────────────
 
@@ -101,21 +102,35 @@ export async function getWorkspace(workspaceId: string) {
 
 // ── updateWorkspace ─────────────────────────────────────────────────
 
-export async function updateWorkspace(
-  workspaceId: string,
-  data: { name?: string; logo?: string | null; brandColor?: string | null; brandFont?: string | null },
-) {
+// Fields the client is allowed to set via PATCH /workspaces/:id.
+// Everything else on the schema (plan, limits, exportsUsed, deletedAt, ownerId)
+// is server-controlled and must not be touched here.
+const UPDATABLE_FIELDS = [
+  'logo',
+  'website',
+  'description',
+  'industry',
+  'companySize',
+  'useCases',
+  'timezone',
+  'brandColor',
+  'brandFont',
+] as const satisfies readonly (keyof UpdateWorkspaceInput)[];
+
+export async function updateWorkspace(workspaceId: string, data: UpdateWorkspaceInput) {
   const update: Record<string, unknown> = {};
 
+  // Name change also regenerates the slug (uniqueness enforced against other workspaces)
   if (data.name !== undefined) {
     update.name = data.name;
     update.slug = await uniqueSlug(data.name, async (s) =>
       !!(await Workspace.findOne({ slug: s, _id: { $ne: workspaceId } })),
     );
   }
-  if (data.logo !== undefined) update.logo = data.logo;
-  if (data.brandColor !== undefined) update.brandColor = data.brandColor;
-  if (data.brandFont !== undefined) update.brandFont = data.brandFont;
+
+  for (const key of UPDATABLE_FIELDS) {
+    if (data[key] !== undefined) update[key] = data[key];
+  }
 
   const workspace = await Workspace.findByIdAndUpdate(
     workspaceId,
@@ -188,7 +203,7 @@ export async function inviteMember(
       existing.role = role;
       await existing.save();
 
-      queueInviteEmail(email, existing.inviteToken, workspace.name, role);
+      queueInviteEmail(workspaceId, email, existing.inviteToken, workspace.name, role);
       return existing.toObject();
     }
   }
@@ -203,8 +218,8 @@ export async function inviteMember(
     inviteToken,
   });
 
-  // 5. Queue invite email
-  queueInviteEmail(email, inviteToken, workspace.name, role);
+  // 5. Queue invite email (routes through workspace's active ESP if any)
+  queueInviteEmail(workspaceId, email, inviteToken, workspace.name, role);
 
   // 6. Log activity
   await logActivity({
@@ -218,24 +233,26 @@ export async function inviteMember(
   return member.toObject();
 }
 
-function queueInviteEmail(email: string, token: string, workspaceName: string, role: string) {
-  try {
-    const channel = getChannel();
-    channel.sendToQueue(
-      QUEUES.EMAIL_SEND,
-      Buffer.from(
-        JSON.stringify({
-          to: email,
-          subject: `You've been invited to ${workspaceName}`,
-          html: `<p>You've been invited to join <strong>${workspaceName}</strong> as <strong>${role}</strong>.</p>
-                 <p>Accept your invite: <a href="${process.env.FRONTEND_URL ?? 'http://localhost:5173'}/invite/${token}">Click here</a></p>`,
-        }),
-      ),
-      { persistent: true },
-    );
-  } catch {
-    // Non-critical — don't fail the invite if email queue is down
-  }
+function queueInviteEmail(
+  workspaceId: string,
+  email: string,
+  token: string,
+  workspaceName: string,
+  role: string,
+) {
+  // Fire-and-forget inline send. Non-critical: if delivery fails, we log
+  // and let the invite record stand (user can request a resend).
+  const appUrl = process.env.APP_URL ?? process.env.FRONTEND_URL ?? 'http://localhost:3000';
+  resolveEmailProvider(workspaceId)
+    .then((provider) =>
+      provider.send({
+        to: email,
+        subject: `You've been invited to ${workspaceName}`,
+        html: `<p>You've been invited to join <strong>${workspaceName}</strong> as <strong>${role}</strong>.</p>
+               <p>Accept your invite: <a href="${appUrl}/invite/${token}">Click here</a></p>`,
+      }),
+    )
+    .catch((err) => logger.error({ err, email, workspaceName }, '[workspace] invite email failed'));
 }
 
 // ── acceptInvite ────────────────────────────────────────────────────

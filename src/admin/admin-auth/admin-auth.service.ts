@@ -1,17 +1,15 @@
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import { nanoid } from 'nanoid';
-import { eq } from 'drizzle-orm';
-import { db, superAdmins } from '@/config/drizzle.js';
-import { redis } from '@/config/redis.js';
 import { env } from '@/config/env.js';
 import { AppError } from '@/utils/appError.js';
+import { SuperAdmin } from './admin-auth.model.js';
+import { RefreshToken } from '@/modules/auth/auth.model.js';
 
 // ── Constants ────────────────────────────────────────────────────
 
-const ADMIN_REFRESH_PREFIX = 'admin_refresh:';
 const ACCESS_EXPIRY = '15m';
-const REFRESH_TTL = 7 * 24 * 3600; // 7 days in seconds
+const REFRESH_TTL_MS = 7 * 24 * 3600 * 1000; // 7 days
 
 // ── Types ────────────────────────────────────────────────────────
 
@@ -32,18 +30,19 @@ function signAdminAccessToken(adminId: string): string {
 
 async function signAdminRefreshToken(adminId: string): Promise<string> {
   const token = nanoid(48);
-  await redis.set(`${ADMIN_REFRESH_PREFIX}${token}`, adminId, 'EX', REFRESH_TTL);
+  await RefreshToken.create({
+    token,
+    subjectId: adminId,
+    kind: 'admin',
+    expiresAt: new Date(Date.now() + REFRESH_TTL_MS),
+  });
   return token;
 }
 
 // ── login ────────────────────────────────────────────────────────
 
 export async function login(email: string, password: string) {
-  const [admin] = await db
-    .select()
-    .from(superAdmins)
-    .where(eq(superAdmins.email, email))
-    .limit(1);
+  const admin = await SuperAdmin.findOne({ email: email.toLowerCase() });
 
   if (!admin || admin.status !== 'active') {
     throw AppError.unauthorized('Invalid credentials');
@@ -54,42 +53,40 @@ export async function login(email: string, password: string) {
     throw AppError.unauthorized('Invalid credentials');
   }
 
-  const accessToken = signAdminAccessToken(admin.id);
-  const refreshToken = await signAdminRefreshToken(admin.id);
+  const adminId = admin._id.toString();
+  const accessToken = signAdminAccessToken(adminId);
+  const refreshToken = await signAdminRefreshToken(adminId);
 
   return {
     accessToken,
     refreshToken,
-    admin: { id: admin.id, name: admin.name, email: admin.email },
+    admin: { id: adminId, name: admin.name, email: admin.email },
   };
 }
 
 // ── refresh ──────────────────────────────────────────────────────
 
 export async function refresh(refreshToken: string) {
-  const key = `${ADMIN_REFRESH_PREFIX}${refreshToken}`;
-  const adminId = await redis.get(key);
+  // Atomic: find + delete in one op (rotation — token is single-use)
+  const tokenDoc = await RefreshToken.findOneAndDelete({
+    token: refreshToken,
+    kind: 'admin',
+  });
 
-  if (!adminId) {
+  if (!tokenDoc || tokenDoc.expiresAt.getTime() < Date.now()) {
     throw AppError.badRequest('REFRESH_TOKEN_INVALID', 'Refresh token is invalid or expired');
   }
 
-  // Rotate: delete old, issue new
-  await redis.del(key);
+  const adminId = tokenDoc.subjectId;
 
   // Verify admin still exists and is active
-  const [admin] = await db
-    .select()
-    .from(superAdmins)
-    .where(eq(superAdmins.id, adminId))
-    .limit(1);
-
+  const admin = await SuperAdmin.findById(adminId);
   if (!admin || admin.status !== 'active') {
     throw AppError.unauthorized('Admin account not found or disabled');
   }
 
-  const accessToken = signAdminAccessToken(admin.id);
-  const newRefreshToken = await signAdminRefreshToken(admin.id);
+  const accessToken = signAdminAccessToken(adminId);
+  const newRefreshToken = await signAdminRefreshToken(adminId);
 
   return { accessToken, refreshToken: newRefreshToken };
 }
@@ -97,23 +94,18 @@ export async function refresh(refreshToken: string) {
 // ── getMe ────────────────────────────────────────────────────────
 
 export async function getMe(adminId: string) {
-  const [admin] = await db
-    .select({
-      id: superAdmins.id,
-      name: superAdmins.name,
-      email: superAdmins.email,
-      status: superAdmins.status,
-      createdAt: superAdmins.createdAt,
-    })
-    .from(superAdmins)
-    .where(eq(superAdmins.id, adminId))
-    .limit(1);
-
+  const admin = await SuperAdmin.findById(adminId).select('name email status createdAt');
   if (!admin) {
     throw AppError.notFound('Admin');
   }
 
-  return admin;
+  return {
+    id: admin._id.toString(),
+    name: admin.name,
+    email: admin.email,
+    status: admin.status,
+    createdAt: admin.createdAt,
+  };
 }
 
 // ── verifyAdminToken (used by middleware) ─────────────────────────

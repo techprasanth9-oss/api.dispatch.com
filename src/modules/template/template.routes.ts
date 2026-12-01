@@ -6,10 +6,14 @@ import {
   previewTemplateSchema,
   listTemplatesSchema,
   galleryQuerySchema,
+  testSendTemplateSchema,
+  listVersionsQuerySchema,
   TemplateItemData,
   TemplateExportData,
   TemplatePreviewData,
   TemplateDeleteData,
+  TemplateTestSendData,
+  TemplateVersionItemData,
 } from './template.schema.js';
 import {
   handleCreate,
@@ -22,6 +26,9 @@ import {
   handleDuplicate,
   handleListPredefined,
   handleCopyFromGallery,
+  handleTestSend,
+  handleListVersions,
+  handleRestoreVersion,
 } from './template.controller.js';
 import { authMiddleware } from '@/middleware/auth.middleware.js';
 import { workspaceMiddleware } from '@/middleware/workspace.middleware.js';
@@ -176,6 +183,76 @@ const copyFromGalleryRoute = createRoute({
   },
 });
 templateRoutes.openapi(copyFromGalleryRoute, handleCopyFromGallery as any);
+
+// POST /workspaces/{wsId}/templates/test-send
+// Delivers compiled HTML from the builder to a small recipient list.
+// No tplId in path — drafts can be tested before save.
+const testSendRoute = createRoute({
+  method: 'post',
+  path: '/test-send',
+  tags: ['Templates'],
+  summary: 'Send a test email with builder-compiled HTML',
+  security: [{ BearerAuth: [] }],
+  middleware: [rbac('manager')] as const,
+  request: {
+    body: { content: { 'application/json': { schema: testSendTemplateSchema } } },
+  },
+  responses: {
+    200: { description: 'Test email delivered', content: { 'application/json': { schema: successSchema(TemplateTestSendData, 'TemplateTestSendResponse') } } },
+    ...commonErrors,
+  },
+});
+templateRoutes.openapi(testSendRoute, handleTestSend as any);
+
+// GET /workspaces/{wsId}/templates/{tplId}/versions
+const listVersionsRoute = createRoute({
+  method: 'get',
+  path: '/{tplId}/versions',
+  tags: ['Templates'],
+  summary: 'List template version history (newest first)',
+  security: [{ BearerAuth: [] }],
+  request: {
+    params: z.object({ tplId: z.string() }),
+    query: listVersionsQuerySchema,
+  },
+  responses: {
+    200: {
+      description: 'Versions retrieved',
+      content: {
+        'application/json': {
+          schema: paginatedSchema(TemplateVersionItemData, 'TemplateVersionListResponse'),
+        },
+      },
+    },
+    ...commonErrors,
+  },
+});
+templateRoutes.openapi(listVersionsRoute, handleListVersions as any);
+
+// POST /workspaces/{wsId}/templates/{tplId}/versions/{versionId}/restore
+const restoreVersionRoute = createRoute({
+  method: 'post',
+  path: '/{tplId}/versions/{versionId}/restore',
+  tags: ['Templates'],
+  summary: 'Restore a historical version as current template',
+  security: [{ BearerAuth: [] }],
+  middleware: [rbac('manager')] as const,
+  request: {
+    params: z.object({ tplId: z.string(), versionId: z.string() }),
+  },
+  responses: {
+    200: {
+      description: 'Version restored',
+      content: {
+        'application/json': {
+          schema: successSchema(TemplateItemData, 'TemplateRestoreVersionResponse'),
+        },
+      },
+    },
+    ...commonErrors,
+  },
+});
+templateRoutes.openapi(restoreVersionRoute, handleRestoreVersion as any);
 
 export default templateRoutes;
 

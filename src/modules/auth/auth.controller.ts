@@ -1,8 +1,6 @@
 import type { Context } from 'hono';
 import * as authService from './auth.service.js';
 import { success } from '@/utils/response.js';
-import { AppError } from '@/utils/appError.js';
-import { ERR } from '@/constants/errors.js';
 import { MSG } from '@/constants/messages.js';
 import type { AppEnv } from '@/types/context.js';
 import type { SendOtpInput, VerifyOtpInput, RegisterInput, RefreshInput, UpdateMeInput } from './auth.schema.js';
@@ -21,13 +19,9 @@ export async function handleVerifyOtp(c: Context) {
 }
 
 export async function handleRegister(c: Context) {
-  const { name, email, workspaceName } = c.req.valid('json' as never) as RegisterInput;
-  const registrationToken = c.req.header('X-Registration-Token');
-
-  if (!registrationToken) {
-    throw AppError.badRequest(ERR.TOKEN_MISSING, 'X-Registration-Token header is required');
-  }
-
+  const { registrationToken, name, email, workspaceName } = c.req.valid(
+    'json' as never,
+  ) as RegisterInput;
   const result = await authService.register(registrationToken, name, email, workspaceName);
   return c.json(success(result, MSG.AUTH.REGISTERED), 201);
 }

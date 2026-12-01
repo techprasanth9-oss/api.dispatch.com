@@ -2,6 +2,15 @@ import { z } from '@hono/zod-openapi';
 
 // ── Request schemas ──────────────────────────────────────────────────
 
+// Merge-variable definition — used to override auto-detected defaults
+// or pre-declare a variable that isn't yet referenced in content.
+export const templateVariableSchema = z.object({
+  slug: z.string().min(1).max(60),
+  name: z.string().min(1).max(120),
+  type: z.string().max(30).default('string'),
+  defaultValue: z.string().max(500).nullable().optional(),
+});
+
 export const createTemplateSchema = z.object({
   name: z.string().min(1).max(200),
   categoryId: z.string().optional(),
@@ -9,6 +18,7 @@ export const createTemplateSchema = z.object({
   subjectLine: z.string().max(200).optional(),
   editorData: z.object({ blocks: z.array(z.any()) }),
   status: z.enum(['draft', 'published']).optional(),
+  variables: z.array(templateVariableSchema).optional(),
 });
 
 export const updateTemplateSchema = z.object({
@@ -18,6 +28,7 @@ export const updateTemplateSchema = z.object({
   subjectLine: z.string().max(200).optional(),
   editorData: z.object({ blocks: z.array(z.any()) }).optional(),
   status: z.enum(['draft', 'published']).optional(),
+  variables: z.array(templateVariableSchema).optional(),
 });
 
 export const exportTemplateSchema = z.object({
@@ -28,6 +39,46 @@ export const exportTemplateSchema = z.object({
 export const previewTemplateSchema = z.object({
   variables: z.record(z.string()),
 });
+
+/**
+ * Test-send accepts the builder's already-compiled HTML so a draft can be
+ * tested before it's saved as a template. Sends through the workspace's
+ * configured ESP (or platform-default Resend for now).
+ */
+export const testSendTemplateSchema = z.object({
+  to: z.array(z.string().email()).min(1).max(10),
+  subject: z.string().min(1).max(200),
+  html: z.string().min(1),
+});
+export type TestSendTemplateInput = z.infer<typeof testSendTemplateSchema>;
+
+export const TemplateTestSendData = z
+  .object({
+    messageId: z.string(),
+    delivered: z.number(),
+  })
+  .openapi('TemplateTestSendData');
+
+// ── Version history ─────────────────────────────────────────────────
+
+export const listVersionsQuerySchema = z.object({
+  page: z.coerce.number().min(1).default(1),
+  limit: z.coerce.number().min(1).max(50).default(20),
+});
+export type ListVersionsInput = z.infer<typeof listVersionsQuerySchema>;
+
+export const TemplateVersionItemData = z
+  .object({
+    _id: z.string(),
+    templateId: z.string(),
+    version: z.number(),
+    name: z.string(),
+    variables: z.array(z.record(z.unknown())).optional(),
+    changeNote: z.string().nullable().optional(),
+    createdBy: z.string(),
+    createdAt: z.string(),
+  })
+  .openapi('TemplateVersionItemData');
 
 export const listTemplatesSchema = z.object({
   category: z.string().optional(),

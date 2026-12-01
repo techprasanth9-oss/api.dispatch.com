@@ -9,6 +9,8 @@ import type {
   ExportTemplateInput,
   PreviewTemplateInput,
   ListTemplatesInput,
+  TestSendTemplateInput,
+  ListVersionsInput,
 } from './template.schema.js';
 
 export async function handleCreate(c: Context<AppEnv>) {
@@ -87,4 +89,36 @@ export async function handleCopyFromGallery(c: Context<AppEnv>) {
   const userId = c.get('userId');
   const template = await templateService.copyFromGallery(wsId, tplId, userId);
   return c.json(success(template, MSG.TEMPLATE.COPIED_FROM_GALLERY), 201);
+}
+
+export async function handleTestSend(c: Context<AppEnv>) {
+  const wsId = c.req.param('wsId');
+  const userId = c.get('userId');
+  const input = c.req.valid('json' as never) as TestSendTemplateInput;
+  const result = await templateService.testSend(wsId, userId, input);
+  return c.json(success(result, 'Test email delivered'), 200);
+}
+
+export async function handleListVersions(c: Context<AppEnv>) {
+  const wsId = c.req.param('wsId');
+  const tplId = c.req.param('tplId');
+  const query = c.req.valid('query' as never) as ListVersionsInput;
+  const result = await templateService.listVersions(wsId, tplId, query);
+  return c.json(
+    success(
+      result.versions,
+      'Versions retrieved successfully',
+      result.meta as unknown as Record<string, unknown>,
+    ),
+    200,
+  );
+}
+
+export async function handleRestoreVersion(c: Context<AppEnv>) {
+  const wsId = c.req.param('wsId');
+  const tplId = c.req.param('tplId');
+  const versionId = c.req.param('versionId');
+  const userId = c.get('userId');
+  const result = await templateService.restoreVersion(wsId, tplId, versionId, userId);
+  return c.json(success(result, 'Version restored successfully'), 200);
 }

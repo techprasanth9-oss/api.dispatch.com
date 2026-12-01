@@ -1,7 +1,6 @@
 import type { MiddlewareHandler } from 'hono';
-import { eq } from 'drizzle-orm';
-import { db, superAdmins } from '@/config/drizzle.js';
 import { verifyAdminToken } from './admin-auth.service.js';
+import { SuperAdmin } from './admin-auth.model.js';
 import { AppError } from '@/utils/appError.js';
 import type { AdminEnv } from '@/types/context.js';
 
@@ -15,12 +14,8 @@ export const adminAuthMiddleware: MiddlewareHandler<AdminEnv> = async (c, next) 
   const token = header.slice(7);
   const payload = verifyAdminToken(token);
 
-  // Verify admin exists and is active in Postgres
-  const [admin] = await db
-    .select({ id: superAdmins.id, status: superAdmins.status })
-    .from(superAdmins)
-    .where(eq(superAdmins.id, payload.sub))
-    .limit(1);
+  // Verify admin exists and is active
+  const admin = await SuperAdmin.findById(payload.sub).select('status');
 
   if (!admin) {
     throw AppError.unauthorized('Admin not found');
@@ -30,7 +25,7 @@ export const adminAuthMiddleware: MiddlewareHandler<AdminEnv> = async (c, next) 
     throw AppError.unauthorized('Admin account is disabled');
   }
 
-  c.set('adminId', admin.id);
+  c.set('adminId', admin._id.toString());
   c.set('isAdmin', true);
 
   await next();

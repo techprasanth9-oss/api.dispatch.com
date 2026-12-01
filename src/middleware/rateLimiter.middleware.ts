@@ -1,29 +1,40 @@
 import type { MiddlewareHandler } from 'hono';
-import { redis } from '@/config/redis.js';
 import { AppError } from '@/utils/appError.js';
+
+/**
+ * In-memory sliding-window rate limiter.
+ *
+ * Tradeoff: state is per-process, so if you scale to multiple backend
+ * instances, each keeps its own counters (limits effectively multiply
+ * by instance count). Move to a distributed store (Redis + BullMQ, or
+ * a Mongo rateLimit collection) when you scale horizontally.
+ *
+ * For a single-server dev/pre-launch deployment, this is fine.
+ */
 
 interface RateLimitConfig {
   /** Time window in milliseconds. */
   windowMs: number;
   /** Maximum requests allowed within the window. */
   max: number;
-  /** Redis key prefix — use a unique one per route group. */
+  /** Unique key prefix per route group — prevents different routes sharing counters. */
   keyPrefix: string;
 }
 
-/**
- * Redis sliding-window rate limiter using sorted sets.
- *
- * How it works:
- *   - Each request adds a timestamped entry to a sorted set keyed by IP (or user).
- *   - Entries older than `windowMs` are pruned.
- *   - If the remaining count exceeds `max`, the request is rejected with 429.
- *   - All operations run in a single MULTI/EXEC for atomicity.
- *
- * Usage in routes:
- *
- *   app.use('/auth/*', rateLimiter({ windowMs: 60_000, max: 10, keyPrefix: 'rl:auth' }));
- */
+// Map<key, sorted timestamps within window>
+const store = new Map<string, number[]>();
+
+// Sweep stale entries so the map doesn't grow forever. Runs every 60s.
+setInterval(() => {
+  const now = Date.now();
+  const outerBound = 24 * 60 * 60 * 1000; // 24h — anything older is definitely stale
+  for (const [key, timestamps] of store) {
+    const pruned = timestamps.filter((t) => now - t < outerBound);
+    if (pruned.length === 0) store.delete(key);
+    else if (pruned.length < timestamps.length) store.set(key, pruned);
+  }
+}, 60_000).unref?.();
+
 export function rateLimiter(config: RateLimitConfig): MiddlewareHandler {
   const { windowMs, max, keyPrefix } = config;
 
@@ -37,32 +48,20 @@ export function rateLimiter(config: RateLimitConfig): MiddlewareHandler {
     const now = Date.now();
     const windowStart = now - windowMs;
 
-    const pipeline = redis.multi();
-
-    // Remove entries outside the window
-    pipeline.zremrangebyscore(key, 0, windowStart);
-
-    // Count entries remaining in the window
-    pipeline.zcard(key);
-
-    // Add current request
-    pipeline.zadd(key, now, `${now}:${Math.random()}`);
-
-    // Set key expiry so it doesn't linger forever
-    pipeline.pexpire(key, windowMs);
-
-    const results = await pipeline.exec();
-
-    // results[1] = [err, count] from zcard
-    const count = (results?.[1]?.[1] as number) ?? 0;
+    const existing = store.get(key) ?? [];
+    const active = existing.filter((t) => t > windowStart);
+    const count = active.length;
 
     if (count >= max) {
+      store.set(key, active);
       throw AppError.rateLimited(
         `Rate limit exceeded. Try again in ${Math.ceil(windowMs / 1000)} seconds.`,
       );
     }
 
-    // Set headers so clients can self-throttle
+    active.push(now);
+    store.set(key, active);
+
     c.header('X-RateLimit-Limit', String(max));
     c.header('X-RateLimit-Remaining', String(Math.max(0, max - count - 1)));
     c.header('X-RateLimit-Reset', String(Math.ceil((now + windowMs) / 1000)));

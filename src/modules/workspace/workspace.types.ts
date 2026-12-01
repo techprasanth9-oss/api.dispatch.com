@@ -6,6 +6,12 @@ export interface IWorkspace {
   name: string;
   slug: string;
   logo: string | null;
+  website: string | null;
+  description: string | null;
+  industry: string | null;
+  companySize: string | null;
+  useCases: string[];
+  timezone: string | null;
   ownerId: Types.ObjectId;
   brandColor: string | null;
   brandFont: string | null;

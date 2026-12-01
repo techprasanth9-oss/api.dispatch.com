@@ -6,9 +6,12 @@ export interface IUser {
   email: string;
   phone: string | null;
   avatar: string | null;
+  jobTitle: string | null;
+  timezone: string | null;
   isVerified: boolean;
   status: 'active' | 'suspended';
   lastLoginAt: Date | null;
+  onboardedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }

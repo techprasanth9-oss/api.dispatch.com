@@ -54,3 +54,43 @@ templateSchema.index({ isPredefined: 1, status: 1 });
 templateSchema.index({ deletedAt: 1 }, { expireAfterSeconds: 2592000 });
 
 export const Template = model<ITemplateDoc>('Template', templateSchema);
+
+// ── TemplateVersion ─────────────────────────────────────────────────
+// Snapshot of a template's editor data + name at a point in time. Written
+// on every successful `update()` call so users can browse and restore.
+// Trimmed to essentials — compiledMjml/compiledEjs are re-derivable and
+// would double storage otherwise.
+
+export interface ITemplateVersionDoc extends Document {
+  _id: Types.ObjectId;
+  templateId: Types.ObjectId;
+  workspaceId: Types.ObjectId | null;
+  version: number;
+  name: string;
+  editorData: Record<string, unknown>;
+  compiledHtml: string | null;
+  variables: Array<{ slug: string; name: string; type: string; defaultValue: string | null }>;
+  changeNote: string | null;
+  createdBy: Types.ObjectId;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const templateVersionSchema = new Schema<ITemplateVersionDoc>(
+  {
+    templateId: { type: Schema.Types.ObjectId, ref: 'Template', required: true, index: true },
+    workspaceId: { type: Schema.Types.ObjectId, ref: 'Workspace', default: null },
+    version: { type: Number, required: true },
+    name: { type: String, required: true },
+    editorData: { type: Schema.Types.Mixed, required: true },
+    compiledHtml: { type: String, default: null },
+    variables: { type: Schema.Types.Mixed, default: [] },
+    changeNote: { type: String, default: null },
+    createdBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+  },
+  { timestamps: true },
+);
+
+templateVersionSchema.index({ templateId: 1, version: -1 });
+
+export const TemplateVersion = model<ITemplateVersionDoc>('TemplateVersion', templateVersionSchema);

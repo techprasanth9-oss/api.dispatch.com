@@ -17,6 +17,7 @@ import assetRoutes from '@/modules/asset/asset.routes.js';
 import logRoutes from '@/modules/log/log.routes.js';
 import billingRoutes, { planRoutes, webhookRoutes } from '@/modules/billing/billing.routes.js';
 import analyticsRoutes from '@/modules/analytics/analytics.routes.js';
+import espRoutes from '@/modules/esp/esp.routes.js';
 import adminAuthRoutes from '@/admin/admin-auth/admin-auth.routes.js';
 import { adminAuthMiddleware } from '@/admin/admin-auth/admin-auth.middleware.js';
 import workspaceMgmtRoutes from '@/admin/workspace-mgmt/workspace-mgmt.routes.js';
@@ -73,7 +74,7 @@ app.use('*', async (c, next) => {
 
 // ── Health check ─────────────────────────────────────────────────────
 app.get('/', (c) =>
-  c.json(success({ service: 'mailcraft-api', version: '1.0.0' }, 'Service is healthy')),
+  c.json(success({ service: 'mailix-api', version: '1.0.0' }, 'Service is healthy')),
 );
 
 // ── OpenAPI spec + Scalar docs ───────────────────────────────────────
@@ -102,6 +103,7 @@ app.route('/api/v1/plans', planRoutes);
 app.route('/api/v1/workspaces/:wsId/billing', billingRoutes);
 app.route('/api/v1/webhooks', webhookRoutes);
 app.route('/api/v1/workspaces/:wsId/analytics', analyticsRoutes);
+app.route('/api/v1/workspaces/:wsId/esp', espRoutes);
 
 // ── Admin Routes ──────────────────────────────────────────────────────
 app.route('/api/v1/admin/auth', adminAuthRoutes);

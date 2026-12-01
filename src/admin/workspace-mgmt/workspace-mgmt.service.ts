@@ -7,7 +7,6 @@ import { Block } from '@/modules/block/block.model.js';
 import { Asset } from '@/modules/asset/asset.model.js';
 import { ActivityLog } from '@/modules/log/log.model.js';
 import { Subscription, PaymentEvent } from '@/modules/billing/billing.model.js';
-import { s3Service } from '@/infrastructure/storage/s3.service.js';
 import { logActivity } from '@/modules/log/log.service.js';
 import { paginate, paginationMeta } from '@/utils/pagination.js';
 import { AppError } from '@/utils/appError.js';
@@ -155,15 +154,8 @@ export async function forceDelete(wsId: string, adminId: string) {
   const workspace = await Workspace.findById(wsId).lean();
   if (!workspace) throw AppError.notFound('Workspace');
 
-  // Delete S3 assets
-  const assets = await Asset.find({ workspaceId: wsObjectId }).select('s3Key').lean();
-  for (const asset of assets) {
-    try {
-      await s3Service.delete(asset.s3Key);
-    } catch (err) {
-      logger.error({ err, key: asset.s3Key }, 'Failed to delete S3 asset during forceDelete');
-    }
-  }
+  // Asset data is stored inline (data URLs) — deleting the Asset docs below
+  // is enough. When S3/R2 is re-introduced, restore bucket-object cleanup here.
 
   // Cascade delete all related data
   await Promise.all([

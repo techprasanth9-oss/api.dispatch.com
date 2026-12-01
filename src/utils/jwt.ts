@@ -1,7 +1,7 @@
 import jwt from 'jsonwebtoken';
 import { nanoid } from 'nanoid';
 import { env } from '@/config/env.js';
-import { redis } from '@/config/redis.js';
+import { RefreshToken } from '@/modules/auth/auth.model.js';
 import { AppError } from './appError.js';
 
 // ── Types ────────────────────────────────────────────────────────────
@@ -34,27 +34,14 @@ function durationToSeconds(duration: string): number {
   }
 }
 
-// ── Redis key prefix for refresh tokens ──────────────────────────────
-
-const REFRESH_PREFIX = 'refresh:';
-
 // ── Access token ─────────────────────────────────────────────────────
 
-/**
- * Sign a short-lived JWT access token.
- *
- *   const token = signAccessToken(user._id.toString());
- */
 export function signAccessToken(userId: string): string {
   return jwt.sign({ userId } satisfies AccessTokenPayload, env.JWT_SECRET, {
     expiresIn: durationToSeconds(env.JWT_ACCESS_EXPIRY),
   });
 }
 
-/**
- * Verify and decode an access token.
- * Throws AppError on expiry or invalid signature.
- */
 export function verifyAccessToken(token: string): AccessTokenPayload {
   try {
     const decoded = jwt.verify(token, env.JWT_SECRET) as JwtDecoded;
@@ -68,40 +55,34 @@ export function verifyAccessToken(token: string): AccessTokenPayload {
 }
 
 // ── Refresh token ────────────────────────────────────────────────────
+// Persisted in MongoDB with a TTL index (expiresAt auto-purges the doc).
 
-/**
- * Generate an opaque refresh token, store it in Redis with TTL.
- * Returns the raw token string (sent to client).
- */
+/** Mint an opaque refresh token and persist it. */
 export async function signRefreshToken(userId: string): Promise<string> {
   const token = nanoid(48);
-  const ttl = durationToSeconds(env.JWT_REFRESH_EXPIRY);
-
-  await redis.set(`${REFRESH_PREFIX}${token}`, userId, 'EX', ttl);
+  const ttlSec = durationToSeconds(env.JWT_REFRESH_EXPIRY);
+  const expiresAt = new Date(Date.now() + ttlSec * 1000);
+  await RefreshToken.create({ token, subjectId: userId, kind: 'user', expiresAt });
   return token;
 }
 
 /**
- * Validate a refresh token against Redis.
- * Returns the userId if valid, throws otherwise.
- * The consumed token is deleted (one-time use / rotation).
+ * Validate a refresh token. Deletes it on success (rotation — one-time use).
+ * Throws AppError if invalid or already consumed.
  */
 export async function verifyRefreshToken(token: string): Promise<string> {
-  const key = `${REFRESH_PREFIX}${token}`;
-  const userId = await redis.get(key);
-
-  if (!userId) {
+  const doc = await RefreshToken.findOneAndDelete({ token, kind: 'user' });
+  if (!doc) {
     throw AppError.badRequest('REFRESH_TOKEN_INVALID', 'Refresh token is invalid or expired');
   }
-
-  // Delete after use — forces rotation
-  await redis.del(key);
-  return userId;
+  // Guard against a race where the doc was picked up post-TTL by our query
+  if (doc.expiresAt.getTime() < Date.now()) {
+    throw AppError.badRequest('REFRESH_TOKEN_INVALID', 'Refresh token is invalid or expired');
+  }
+  return doc.subjectId;
 }
 
-/**
- * Revoke a specific refresh token (e.g. on logout).
- */
+/** Revoke a specific refresh token (e.g. on logout). Silently no-ops if unknown. */
 export async function revokeRefreshToken(token: string): Promise<void> {
-  await redis.del(`${REFRESH_PREFIX}${token}`);
+  await RefreshToken.deleteOne({ token, kind: 'user' });
 }
