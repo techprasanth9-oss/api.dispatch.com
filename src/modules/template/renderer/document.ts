@@ -151,6 +151,64 @@ const htmlBlock = z.object({
   html: z.string().max(200_000),
 });
 
+const tableBlock = z.object({
+  ...blockBase,
+  type: z.literal('table'),
+  rows: z.array(z.array(z.string().max(5_000)).min(1).max(8)).min(1).max(60),
+  headerRow: z.boolean().optional(),
+  striped: z.boolean().optional(),
+  bordered: z.boolean().optional(),
+  columnAlign: z.array(align).max(8).optional(),
+  fontSize: z.number().min(8).max(32).optional(),
+  cellPadding: z.number().min(0).max(40).optional(),
+  borderColor: color.optional(),
+  headerBackgroundColor: color.optional(),
+  headerTextColor: color.optional(),
+  stripeColor: color.optional(),
+  textColor: color.optional(),
+});
+
+const couponBlock = z.object({
+  ...blockBase,
+  type: z.literal('coupon'),
+  code: z.string().max(60),
+  label: z.string().max(200).optional(),
+  align: align.optional(),
+  backgroundColor: color.optional(),
+  borderColor: color.optional(),
+  textColor: color.optional(),
+  fontSize: z.number().min(10).max(48).optional(),
+});
+
+const quoteBlock = z.object({
+  ...blockBase,
+  type: z.literal('quote'),
+  html: z.string().max(5_000),
+  citation: z.string().max(300).optional(),
+  accentColor: color.optional(),
+  color: color.optional(),
+  fontSize: z.number().min(10).max(40).optional(),
+});
+
+const signatureBlock = z.object({
+  ...blockBase,
+  type: z.literal('signature'),
+  imageUrl: z.string().max(2_000_000).optional(),
+  name: z.string().max(120),
+  title: z.string().max(200).optional(),
+  align: z.enum(['left', 'center']).optional(),
+});
+
+const progressBlock = z.object({
+  ...blockBase,
+  type: z.literal('progress'),
+  value: z.number().min(0).max(100),
+  label: z.string().max(200).optional(),
+  color: color.optional(),
+  trackColor: color.optional(),
+  height: z.number().min(2).max(40).optional(),
+});
+
 export const blockSchema = z.discriminatedUnion('type', [
   textBlock,
   headingBlock,
@@ -163,6 +221,11 @@ export const blockSchema = z.discriminatedUnion('type', [
   menuBlock,
   videoBlock,
   htmlBlock,
+  tableBlock,
+  couponBlock,
+  quoteBlock,
+  signatureBlock,
+  progressBlock,
 ]);
 
 export const columnSchema = z.object({

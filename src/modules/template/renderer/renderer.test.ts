@@ -74,6 +74,47 @@ describe('compileTemplate', () => {
   });
 });
 
+describe('new blocks', () => {
+  it('renders a data table with header cells and sanitised content', () => {
+    const { compiledHtml } = compileTemplate(
+      doc([
+        {
+          id: 't',
+          type: 'table',
+          headerRow: true,
+          striped: true,
+          columnAlign: ['left', 'right'],
+          rows: [
+            ['Item', 'Price'],
+            ['<b>Shoes</b><script>x()</script>', '$49'],
+            ['Socks', '{{socks_price}}'],
+          ],
+        },
+      ]) as any,
+    );
+    expect(compiledHtml).toContain('<th scope="col"');
+    expect(compiledHtml).toContain('<b>Shoes</b>');
+    expect(compiledHtml).toContain('{{socks_price}}');
+    expect(compiledHtml).not.toMatch(/<script/i);
+  });
+
+  it('escapes coupon codes, quotes, signatures and progress labels', () => {
+    const { compiledHtml } = compileTemplate(
+      doc([
+        { id: 'c', type: 'coupon', code: '<SAVE20>', label: 'Use code' },
+        { id: 'q', type: 'quote', html: 'Great<script>x()</script>', citation: '<i>Ann</i>' },
+        { id: 's', type: 'signature', name: '<Sam>', title: 'CEO', imageUrl: 'javascript:alert(1)' },
+        { id: 'p', type: 'progress', value: 40, label: '<2 of 5>' },
+      ]) as any,
+    );
+    expect(compiledHtml).toContain('&lt;SAVE20&gt;');
+    expect(compiledHtml).toContain('— &lt;i&gt;Ann&lt;/i&gt;');
+    expect(compiledHtml).toContain('&lt;Sam&gt;');
+    expect(compiledHtml).toContain('width="40%"');
+    expect(compiledHtml).not.toMatch(/<script|javascript:/i);
+  });
+});
+
 describe('substituteVariables', () => {
   it('HTML-escapes values and applies fallbacks', () => {
     expect(substituteVariables('Hi {{name|friend}}', { name: '<b>x</b>' })).toBe('Hi &lt;b&gt;x&lt;/b&gt;');

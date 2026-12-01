@@ -157,6 +157,72 @@ function renderBlock(block: Block, doc: EmailDocument): string {
 
     case 'html':
       return `<mj-text${attrs(common)}>${sanitizeCustomHtml(block.html)}</mj-text>`;
+
+    case 'table': {
+      const border = block.borderColor ?? '#e4e4e7';
+      const cellPad = block.cellPadding ?? 10;
+      const rows = block.rows
+        .map((row, ri) => {
+          const isHeader = block.headerRow && ri === 0;
+          const stripe = !isHeader && block.striped && (ri - (block.headerRow ? 1 : 0)) % 2 === 1;
+          const cells = row
+            .map((cell, ci) => {
+              const tag = isHeader ? 'th' : 'td';
+              const style = [
+                `padding:${cellPad}px`,
+                `text-align:${block.columnAlign?.[ci] ?? 'left'}`,
+                block.bordered ? `border:1px solid ${border}` : `border-bottom:1px solid ${border}`,
+                isHeader ? `background-color:${block.headerBackgroundColor ?? '#f4f4f5'}` : stripe ? `background-color:${block.stripeColor ?? '#fafafa'}` : '',
+                isHeader ? `color:${block.headerTextColor ?? s.headingColor ?? s.textColor};font-weight:700` : '',
+              ]
+                .filter(Boolean)
+                .join(';');
+              return `<${tag}${isHeader ? ' scope="col"' : ''} style="${attr(style)}">${sanitizeRichText(cell)}</${tag}>`;
+            })
+            .join('');
+          return `<tr>${cells}</tr>`;
+        })
+        .join('');
+      return `<mj-table${attrs({
+        ...common,
+        width: '100%',
+        'font-size': `${block.fontSize ?? 14}px`,
+        color: block.textColor ?? s.textColor,
+        'line-height': 1.4,
+        border: block.bordered ? `1px solid ${border}` : 'none',
+        cellpadding: 0,
+        cellspacing: 0,
+      })}>${rows}</mj-table>`;
+    }
+
+    case 'coupon': {
+      const color = block.textColor ?? s.textColor;
+      const label = block.label ? `<div style="font-size:13px;margin:0 0 6px;color:${attr(color)};">${escapeHtml(block.label)}</div>` : '';
+      return `<mj-text${attrs({ ...common, align: block.align ?? 'center' })}><table role="presentation" align="${attr(block.align ?? 'center')}" cellpadding="0" cellspacing="0" style="border-collapse:separate;"><tr><td style="padding:14px 28px;border:2px dashed ${attr(block.borderColor ?? s.linkColor)};background-color:${attr(block.backgroundColor ?? '#ffffff')};border-radius:6px;text-align:center;">${label}<div style="font-family:'Courier New',Courier,monospace;font-size:${block.fontSize ?? 24}px;font-weight:700;letter-spacing:3px;color:${attr(color)};">${escapeHtml(block.code)}</div></td></tr></table></mj-text>`;
+    }
+
+    case 'quote': {
+      const cite = block.citation ? `<div style="margin-top:10px;font-size:14px;font-style:normal;opacity:0.75;">— ${escapeHtml(block.citation)}</div>` : '';
+      return `<mj-text${attrs(common)}><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="border-left:4px solid ${attr(block.accentColor ?? s.linkColor)};padding:4px 0 4px 18px;font-size:${block.fontSize ?? 18}px;line-height:1.5;font-style:italic;color:${attr(block.color ?? s.textColor)};">${sanitizeRichText(block.html)}${cite}</td></tr></table></mj-text>`;
+    }
+
+    case 'signature': {
+      const img = safeImageSrc(block.imageUrl);
+      const photo = img
+        ? `<td width="56" style="padding-right:14px;vertical-align:middle;"><img src="${attr(img)}" alt="${attr(block.name)}" width="56" height="56" style="display:block;width:56px;height:56px;border-radius:28px;object-fit:cover;" /></td>`
+        : '';
+      const title = block.title ? `<div style="font-size:14px;opacity:0.75;">${escapeHtml(block.title)}</div>` : '';
+      return `<mj-text${attrs(common)}><table role="presentation" align="${attr(block.align ?? 'left')}" cellpadding="0" cellspacing="0"><tr>${photo}<td style="vertical-align:middle;"><div style="font-size:16px;font-weight:700;">${escapeHtml(block.name)}</div>${title}</td></tr></table></mj-text>`;
+    }
+
+    case 'progress': {
+      const value = Math.round(block.value);
+      const h = block.height ?? 8;
+      const label = block.label ? `<div style="font-size:13px;margin:0 0 6px;">${escapeHtml(block.label)}</div>` : '';
+      const fill = value > 0 ? `<td width="${value}%" style="background-color:${attr(block.color ?? s.linkColor)};height:${h}px;line-height:${h}px;font-size:1px;">&nbsp;</td>` : '';
+      const rest = value < 100 ? `<td style="background-color:${attr(block.trackColor ?? '#e4e4e7')};height:${h}px;line-height:${h}px;font-size:1px;">&nbsp;</td>` : '';
+      return `<mj-text${attrs(common)}>${label}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-radius:${h}px;overflow:hidden;"><tr>${fill}${rest}</tr></table></mj-text>`;
+    }
   }
 }
 
