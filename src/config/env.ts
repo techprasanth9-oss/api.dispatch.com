@@ -55,6 +55,10 @@ const envSchema = z.object({
   // Dev auto-derives if missing; production errors on first use.
   ENCRYPTION_KEY: z.string().optional(),
 
+  // Public URL of this API as email clients reach it. Countdown timers,
+  // QR codes and calendar files in sent emails link here.
+  PUBLIC_API_URL: z.string().url().optional(),
+
   // Set to "true" only behind a reverse proxy that overwrites X-Forwarded-For;
   // otherwise clients could spoof their IP to dodge rate limits.
   TRUST_PROXY: z

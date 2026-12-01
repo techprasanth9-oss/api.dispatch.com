@@ -115,6 +115,44 @@ describe('new blocks', () => {
   });
 });
 
+describe('engagement blocks', () => {
+  const html = compileTemplate(
+    doc([
+      { id: 'r1', type: 'rating', mode: 'stars', url: '{{survey_url}}' },
+      { id: 'r2', type: 'rating', mode: 'nps', url: 'https://x.test/nps?u=1' },
+      { id: 'b', type: 'buttons', buttons: [{ text: 'Yes', href: 'https://a.test', variant: 'filled' }, { text: 'No', href: 'javascript:x', variant: 'outline' }] },
+      { id: 'i', type: 'iconList', icon: 'number', items: ['One', 'Two<script>x</script>'] },
+      { id: 'g', type: 'badge', text: 'New <x>' },
+      { id: 'f', type: 'footer', showViewInBrowser: true, showUnsubscribe: true, showPreferences: false },
+      { id: 'c', type: 'calendar', title: 'Demo & Q', start: '2027-03-12T17:00:00.000Z', durationMinutes: 45, providers: ['google', 'apple'] },
+      { id: 'd', type: 'countdown', endsAt: '2027-01-01T00:00:00.000Z' },
+      { id: 'q', type: 'qrcode', data: 'https://x.test/t?id={{ticket_id}}', alt: 'Ticket' },
+    ]) as any,
+  );
+
+  it('links every rating score', () => {
+    expect(html.compiledHtml.match(/\{\{survey_url\}\}\?score=\d/g)).toHaveLength(5);
+    expect(html.compiledHtml).toContain('nps?u=1&amp;score=10');
+  });
+
+  it('keeps everything safe and escaped', () => {
+    expect(html.compiledHtml).not.toMatch(/<script|javascript:/i);
+    expect(html.compiledHtml).toContain('New &lt;x&gt;');
+  });
+
+  it('adds footer links and reports their merge tags', () => {
+    expect(html.compiledHtml).toContain('href="{{unsubscribe_url}}"');
+    expect(html.variables.map((v) => v.slug)).toEqual(expect.arrayContaining(['unsubscribe_url', 'view_in_browser_url', 'ticket_id']));
+  });
+
+  it('builds calendar, countdown and QR URLs', () => {
+    expect(html.compiledHtml).toContain('dates=20270312T170000Z%2F20270312T174500Z');
+    expect(html.compiledHtml).toContain('/api/v1/public/calendar.ics?title=Demo%20%26%20Q');
+    expect(html.compiledHtml).toContain('/api/v1/public/countdown.gif?end=2027-01-01T00%3A00%3A00.000Z');
+    expect(html.compiledHtml).toContain('data=https%3A%2F%2Fx.test%2Ft%3Fid%3D{{ticket_id}}');
+  });
+});
+
 describe('substituteVariables', () => {
   it('HTML-escapes values and applies fallbacks', () => {
     expect(substituteVariables('Hi {{name|friend}}', { name: '<b>x</b>' })).toBe('Hi &lt;b&gt;x&lt;/b&gt;');

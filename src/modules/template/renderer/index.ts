@@ -1,5 +1,6 @@
 import mjml2html from 'mjml';
 import logger from '@/utils/logger.js';
+import { env } from '@/config/env.js';
 import type { CompileResult } from '../template.types.js';
 import { emailDocumentSchema, isMailixDocument, type EmailDocument } from './document.js';
 import { fromEditorJs } from './fromEditorJs.js';
@@ -50,7 +51,8 @@ export function htmlToText(html: string): string {
  */
 export function compileTemplate(editorData: Record<string, unknown>): CompileResult {
   const doc = toDocument(editorData);
-  const compiledMjml = toMjml(doc);
+  const publicBaseUrl = (env.PUBLIC_API_URL ?? `http://localhost:${env.PORT}`).replace(/\/$/, '');
+  const compiledMjml = toMjml(doc, { publicBaseUrl });
 
   // mjml v4 is synchronous; @types/mjml describes the v5 async signature
   const mjmlResult = mjml2html(compiledMjml, { validationLevel: 'soft' }) as unknown as {
@@ -68,7 +70,8 @@ export function compileTemplate(editorData: Record<string, unknown>): CompileRes
     compiledMjml,
     compiledHtml,
     compiledText: htmlToText(compiledHtml),
-    variables: extractVariables(doc),
+    // Include tags that only appear in generated markup (e.g. the footer block's links)
+    variables: extractVariables([doc, compiledHtml]),
     stats: { htmlBytes, gmailClipped: htmlBytes > GMAIL_CLIP_BYTES },
   };
 }

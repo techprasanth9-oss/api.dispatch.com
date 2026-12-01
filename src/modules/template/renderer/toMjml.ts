@@ -1,4 +1,5 @@
 import type { Block, Column, EmailDocument, Section, Spacing } from './document.js';
+import { VAR_PATTERN } from './variables.js';
 import { escapeHtml, safeImageSrc, safeUrl, sanitizeCustomHtml, sanitizeRichText } from './sanitize.js';
 
 // ── Mailix document → MJML ──────────────────────────────────────────
@@ -40,7 +41,72 @@ const SOCIAL_ICON_NAME: Record<string, string> = {
   web: 'web',
 };
 
-function renderBlock(block: Block, doc: EmailDocument): string {
+export interface RenderContext {
+  /** Public base URL of the API, for timer/QR images and .ics links. */
+  publicBaseUrl: string;
+}
+
+// ── Helpers for the interactive blocks ──────────────────────────────
+
+/** URL-encode literal text but keep {{merge_tags}} intact for later substitution. */
+function encodeKeepingTags(value: string): string {
+  let out = '';
+  let last = 0;
+  for (const m of value.matchAll(VAR_PATTERN)) {
+    out += encodeURIComponent(value.slice(last, m.index)) + m[0];
+    last = (m.index ?? 0) + m[0].length;
+  }
+  return out + encodeURIComponent(value.slice(last));
+}
+
+const hexParam = (c: string | undefined, fallback: string) => (c ?? fallback).replace('#', '').slice(0, 6);
+
+/** Row of bulletproof table buttons (works in Outlook). */
+function buttonRow(
+  buttons: Array<{ text: string; href: string; variant: 'filled' | 'outline'; backgroundColor?: string; textColor?: string }>,
+  opts: { align: string; radius: number; fontSize: number; fontFamily: string; defaultColor: string },
+): string {
+  const cells = buttons
+    .map((b) => {
+      const color = b.backgroundColor ?? opts.defaultColor;
+      const filled = b.variant === 'filled';
+      const bg = filled ? color : 'transparent';
+      const text = b.textColor ?? (filled ? '#ffffff' : color);
+      return `<td style="padding:4px 6px;"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td align="center" bgcolor="${attr(filled ? color : '')}" style="border-radius:${opts.radius}px;background-color:${attr(bg)};border:2px solid ${attr(color)};"><a href="${attr(safeUrl(b.href))}" target="_blank" style="display:inline-block;padding:10px 20px;font-family:${attr(opts.fontFamily)};font-size:${opts.fontSize}px;font-weight:600;line-height:1.2;color:${attr(text)};text-decoration:none;border-radius:${opts.radius}px;">${escapeHtml(b.text)}</a></td></tr></table></td>`;
+    })
+    .join('');
+  return `<table role="presentation" align="${attr(opts.align)}" cellpadding="0" cellspacing="0"><tr>${cells}</tr></table>`;
+}
+
+const ICON_GLYPH: Record<string, string> = { check: '✓', cross: '✕', star: '★', arrow: '→', dot: '•' };
+
+function calendarDate(d: Date): string {
+  return d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+}
+
+function calendarLinks(
+  b: { title: string; start: string; durationMinutes: number; location?: string; details?: string },
+  base: string,
+): Record<string, { label: string; href: string }> {
+  const start = new Date(b.start);
+  const end = new Date(start.getTime() + b.durationMinutes * 60_000);
+  const q = (params: Record<string, string | undefined>) =>
+    Object.entries(params)
+      .filter(([, v]) => v)
+      .map(([k, v]) => `${k}=${encodeURIComponent(v!)}`)
+      .join('&');
+  const outlook = (host: string) =>
+    `https://${host}/calendar/0/deeplink/compose?${q({ path: '/calendar/action/compose', rru: 'addevent', subject: b.title, startdt: start.toISOString(), enddt: end.toISOString(), location: b.location, body: b.details })}`;
+  return {
+    google: { label: 'Google', href: `https://calendar.google.com/calendar/render?${q({ action: 'TEMPLATE', text: b.title, dates: `${calendarDate(start)}/${calendarDate(end)}`, location: b.location, details: b.details })}` },
+    outlook: { label: 'Outlook.com', href: outlook('outlook.live.com') },
+    office365: { label: 'Office 365', href: outlook('outlook.office.com') },
+    yahoo: { label: 'Yahoo', href: `https://calendar.yahoo.com/?${q({ v: '60', title: b.title, st: calendarDate(start), et: calendarDate(end), in_loc: b.location, desc: b.details })}` },
+    apple: { label: 'Apple / iCal', href: `${base}/api/v1/public/calendar.ics?${q({ title: b.title, start: start.toISOString(), end: end.toISOString(), location: b.location, details: b.details })}` },
+  };
+}
+
+function renderBlock(block: Block, doc: EmailDocument, ctx: RenderContext): string {
   const s = doc.settings;
   const common = {
     padding: pad(block.padding, '8px 0px'),
@@ -223,12 +289,109 @@ function renderBlock(block: Block, doc: EmailDocument): string {
       const rest = value < 100 ? `<td style="background-color:${attr(block.trackColor ?? '#e4e4e7')};height:${h}px;line-height:${h}px;font-size:1px;">&nbsp;</td>` : '';
       return `<mj-text${attrs(common)}>${label}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-radius:${h}px;overflow:hidden;"><tr>${fill}${rest}</tr></table></mj-text>`;
     }
+
+    case 'rating': {
+      const color = block.color ?? s.linkColor;
+      const scores = block.mode === 'nps' ? Array.from({ length: 11 }, (_, i) => i) : [1, 2, 3, 4, 5];
+      const scoreUrl = (n: number) => safeUrl(`${block.url}${block.url.includes('?') ? '&' : '?'}score=${n}`);
+      const cells = scores
+        .map((n) => {
+          const href = attr(scoreUrl(n));
+          if (block.mode === 'stars') {
+            return `<td style="padding:0 3px;"><a href="${href}" target="_blank" title="${n} of 5" style="font-size:34px;line-height:1;color:${attr(color)};text-decoration:none;">&#9733;</a></td>`;
+          }
+          const w = block.mode === 'nps' ? 32 : 44;
+          return `<td style="padding:0 2px;"><a href="${href}" target="_blank" style="display:inline-block;width:${w}px;padding:9px 0;border:1px solid ${attr(color)};border-radius:6px;color:${attr(color)};font-size:15px;font-weight:600;text-align:center;text-decoration:none;">${n}</a></td>`;
+        })
+        .join('');
+      const question = block.question ? `<div style="font-size:16px;font-weight:600;margin:0 0 12px;">${escapeHtml(block.question)}</div>` : '';
+      const labels =
+        block.lowLabel || block.highLabel
+          ? `<table role="presentation" align="${attr(block.align ?? 'center')}" cellpadding="0" cellspacing="0" style="margin-top:6px;"><tr><td style="font-size:12px;opacity:0.7;padding-right:40px;">${escapeHtml(block.lowLabel ?? '')}</td><td style="font-size:12px;opacity:0.7;text-align:right;padding-left:40px;">${escapeHtml(block.highLabel ?? '')}</td></tr></table>`
+          : '';
+      return `<mj-text${attrs({ ...common, align: block.align ?? 'center' })}>${question}<table role="presentation" align="${attr(block.align ?? 'center')}" cellpadding="0" cellspacing="0"><tr>${cells}</tr></table>${labels}</mj-text>`;
+    }
+
+    case 'buttons':
+      return `<mj-text${attrs({ ...common, align: block.align ?? 'center' })}>${buttonRow(block.buttons, {
+        align: block.align ?? 'center',
+        radius: block.borderRadius ?? 6,
+        fontSize: block.fontSize ?? 15,
+        fontFamily: s.fontFamily,
+        defaultColor: s.linkColor,
+      })}</mj-text>`;
+
+    case 'iconList': {
+      const iconColor = block.iconColor ?? '#ffffff';
+      const iconBg = block.iconBackground ?? s.linkColor;
+      const rows = block.items
+        .map((item, i) => {
+          const glyph = block.icon === 'number' ? String(i + 1) : ICON_GLYPH[block.icon];
+          return `<tr><td width="34" valign="top" style="padding:2px 12px 10px 0;"><span style="display:inline-block;width:22px;height:22px;line-height:22px;border-radius:11px;background-color:${attr(iconBg)};color:${attr(iconColor)};text-align:center;font-size:12px;font-weight:700;">${glyph}</span></td><td valign="top" style="padding:0 0 10px;font-size:${block.fontSize ?? s.fontSize}px;line-height:1.5;color:${attr(block.color ?? s.textColor)};">${sanitizeRichText(item)}</td></tr>`;
+        })
+        .join('');
+      return `<mj-text${attrs(common)}><table role="presentation" cellpadding="0" cellspacing="0" width="100%">${rows}</table></mj-text>`;
+    }
+
+    case 'badge':
+      return `<mj-text${attrs({ ...common, align: block.align ?? 'left' })}><span style="display:inline-block;padding:4px 10px;border-radius:${block.borderRadius ?? 999}px;background-color:${attr(block.backgroundColor ?? s.linkColor)};color:${attr(block.textColor ?? '#ffffff')};font-size:${block.fontSize ?? 11}px;font-weight:700;letter-spacing:1px;text-transform:uppercase;line-height:1.4;">${escapeHtml(block.text)}</span></mj-text>`;
+
+    case 'footer': {
+      const linkColor = attr(block.linkColor ?? block.color ?? '#71717a');
+      const link = (href: string, label: string) => `<a href="${href}" target="_blank" style="color:${linkColor};text-decoration:underline;">${label}</a>`;
+      const links = [
+        block.showViewInBrowser && link('{{view_in_browser_url}}', 'View in browser'),
+        block.showUnsubscribe && link('{{unsubscribe_url}}', 'Unsubscribe'),
+        block.showPreferences && link('{{preferences_url}}', 'Email preferences'),
+      ].filter(Boolean);
+      const org = [block.companyName, block.address].filter(Boolean).map((v) => escapeHtml(v!)).join(' · ');
+      const lines = [org, block.note && escapeHtml(block.note), links.join(' &nbsp;·&nbsp; ')].filter(Boolean);
+      return `<mj-text${attrs({
+        ...common,
+        align: block.align ?? 'center',
+        'font-size': `${block.fontSize ?? 12}px`,
+        'line-height': 1.6,
+        color: block.color ?? '#71717a',
+      })}>${lines.join('<br>')}</mj-text>`;
+    }
+
+    case 'calendar': {
+      const links = calendarLinks(block, ctx.publicBaseUrl);
+      const label = block.label ? `<div style="font-size:14px;font-weight:600;margin:0 0 8px;">${escapeHtml(block.label)}</div>` : '';
+      const row = buttonRow(
+        block.providers.map((p) => ({
+          text: links[p].label,
+          href: links[p].href,
+          variant: 'outline' as const,
+          backgroundColor: block.backgroundColor,
+          textColor: block.textColor,
+        })),
+        { align: block.align ?? 'center', radius: block.borderRadius ?? 6, fontSize: 13, fontFamily: s.fontFamily, defaultColor: s.linkColor },
+      );
+      return `<mj-text${attrs({ ...common, align: block.align ?? 'center' })}>${label}${row}</mj-text>`;
+    }
+
+    case 'countdown': {
+      const end = new Date(block.endsAt);
+      const src = `${ctx.publicBaseUrl}/api/v1/public/countdown.gif?end=${encodeURIComponent(end.toISOString())}&bg=${hexParam(block.backgroundColor, '#18181b')}&fg=${hexParam(block.textColor, '#ffffff')}`;
+      const alt = `Offer ends ${end.toUTCString().replace(/:\d\d GMT$/, ' GMT')}`;
+      return `<mj-image${attrs({ ...common, src, alt, width: `${block.width ?? 354}px`, align: block.align ?? 'center' })} />`;
+    }
+
+    case 'qrcode': {
+      const size = block.size ?? 180;
+      const src = `${ctx.publicBaseUrl}/api/v1/public/qr.png?size=${size * 2}&fg=${hexParam(block.color, '#000000')}&bg=${hexParam(block.backgroundColor, '#ffffff')}&data=${encodeKeepingTags(block.data)}`;
+      const caption = block.caption
+        ? `<mj-text${attrs({ align: block.align ?? 'center', 'font-size': '13px', padding: '4px 0px 8px', 'css-class': common['css-class'] })}>${escapeHtml(block.caption)}</mj-text>`
+        : '';
+      return `<mj-image${attrs({ ...common, src, alt: block.alt || 'QR code', width: `${size}px`, align: block.align ?? 'center' })} />${caption}`;
+    }
   }
 }
 
-function renderColumn(col: Column, count: number, doc: EmailDocument): string {
+function renderColumn(col: Column, count: number, doc: EmailDocument, ctx: RenderContext): string {
   const width = col.width ?? Math.floor(100 / count);
-  const blocks = col.blocks.map((b) => renderBlock(b, doc)).join('\n');
+  const blocks = col.blocks.map((b) => renderBlock(b, doc, ctx)).join('\n');
   return `<mj-column${attrs({
     width: `${width}%`,
     'background-color': col.backgroundColor,
@@ -237,8 +400,8 @@ function renderColumn(col: Column, count: number, doc: EmailDocument): string {
   })}>${blocks}</mj-column>`;
 }
 
-function renderSection(section: Section, doc: EmailDocument): string {
-  const cols = section.columns.map((c) => renderColumn(c, section.columns.length, doc)).join('\n');
+function renderSection(section: Section, doc: EmailDocument, ctx: RenderContext): string {
+  const cols = section.columns.map((c) => renderColumn(c, section.columns.length, doc, ctx)).join('\n');
   const bg = section.backgroundImage ? safeImageSrc(section.backgroundImage) : '';
   const sectionAttrs = attrs({
     'background-color': section.backgroundColor ?? doc.settings.contentBackgroundColor,
@@ -257,10 +420,10 @@ function renderSection(section: Section, doc: EmailDocument): string {
   return `<mj-section${sectionAttrs}>${inner}</mj-section>`;
 }
 
-export function toMjml(doc: EmailDocument): string {
+export function toMjml(doc: EmailDocument, ctx: RenderContext): string {
   const s = doc.settings;
   const preheader = s.preheader ? `<mj-preview>${escapeHtml(s.preheader)}</mj-preview>` : '';
-  const sections = doc.sections.map((sec) => renderSection(sec, doc)).join('\n');
+  const sections = doc.sections.map((sec) => renderSection(sec, doc, ctx)).join('\n');
 
   return `<mjml${attrs({ dir: s.direction })}>
   <mj-head>

@@ -209,6 +209,117 @@ const progressBlock = z.object({
   height: z.number().min(2).max(40).optional(),
 });
 
+const isoDate = z.string().max(40).refine((v) => !Number.isNaN(Date.parse(v)), 'Invalid date');
+
+const ratingBlock = z.object({
+  ...blockBase,
+  type: z.literal('rating'),
+  mode: z.enum(['stars', 'numbers', 'nps']),
+  question: z.string().max(300).optional(),
+  url: z.string().max(2_000),
+  lowLabel: z.string().max(60).optional(),
+  highLabel: z.string().max(60).optional(),
+  color: color.optional(),
+  align: align.optional(),
+});
+
+const buttonGroupBlock = z.object({
+  ...blockBase,
+  type: z.literal('buttons'),
+  buttons: z
+    .array(
+      z.object({
+        text: z.string().max(100),
+        href: z.string().max(2_000),
+        variant: z.enum(['filled', 'outline']),
+        backgroundColor: color.optional(),
+        textColor: color.optional(),
+      }),
+    )
+    .min(1)
+    .max(3),
+  align: align.optional(),
+  borderRadius: z.number().min(0).max(100).optional(),
+  fontSize: z.number().min(8).max(32).optional(),
+});
+
+const iconListBlock = z.object({
+  ...blockBase,
+  type: z.literal('iconList'),
+  icon: z.enum(['check', 'cross', 'star', 'arrow', 'dot', 'number']),
+  items: z.array(z.string().max(5_000)).min(1).max(30),
+  iconColor: color.optional(),
+  iconBackground: color.optional(),
+  fontSize: z.number().min(8).max(32).optional(),
+  color: color.optional(),
+});
+
+const badgeBlock = z.object({
+  ...blockBase,
+  type: z.literal('badge'),
+  text: z.string().max(40),
+  align: align.optional(),
+  backgroundColor: color.optional(),
+  textColor: color.optional(),
+  borderRadius: z.number().min(0).max(40).optional(),
+  fontSize: z.number().min(8).max(24).optional(),
+});
+
+const footerBlock = z.object({
+  ...blockBase,
+  type: z.literal('footer'),
+  companyName: z.string().max(200).optional(),
+  address: z.string().max(500).optional(),
+  note: z.string().max(500).optional(),
+  showViewInBrowser: z.boolean(),
+  showUnsubscribe: z.boolean(),
+  showPreferences: z.boolean(),
+  align: align.optional(),
+  fontSize: z.number().min(8).max(20).optional(),
+  color: color.optional(),
+  linkColor: color.optional(),
+});
+
+export const CALENDAR_PROVIDERS = ['google', 'outlook', 'office365', 'yahoo', 'apple'] as const;
+
+const calendarBlock = z.object({
+  ...blockBase,
+  type: z.literal('calendar'),
+  title: z.string().max(200),
+  start: isoDate,
+  durationMinutes: z.number().int().min(5).max(60 * 24 * 14),
+  location: z.string().max(300).optional(),
+  details: z.string().max(2_000).optional(),
+  providers: z.array(z.enum(CALENDAR_PROVIDERS)).min(1).max(5),
+  label: z.string().max(100).optional(),
+  align: align.optional(),
+  backgroundColor: color.optional(),
+  textColor: color.optional(),
+  borderRadius: z.number().min(0).max(100).optional(),
+});
+
+const countdownBlock = z.object({
+  ...blockBase,
+  type: z.literal('countdown'),
+  endsAt: isoDate,
+  backgroundColor: color.optional(),
+  textColor: color.optional(),
+  align: align.optional(),
+  width: z.number().min(160).max(600).optional(),
+});
+
+const qrBlock = z.object({
+  ...blockBase,
+  type: z.literal('qrcode'),
+  data: z.string().max(1_000),
+  size: z.number().min(64).max(400).optional(),
+  color: color.optional(),
+  backgroundColor: color.optional(),
+  align: align.optional(),
+  alt: z.string().max(300),
+  caption: z.string().max(300).optional(),
+});
+
 export const blockSchema = z.discriminatedUnion('type', [
   textBlock,
   headingBlock,
@@ -226,6 +337,14 @@ export const blockSchema = z.discriminatedUnion('type', [
   quoteBlock,
   signatureBlock,
   progressBlock,
+  ratingBlock,
+  buttonGroupBlock,
+  iconListBlock,
+  badgeBlock,
+  footerBlock,
+  calendarBlock,
+  countdownBlock,
+  qrBlock,
 ]);
 
 export const columnSchema = z.object({

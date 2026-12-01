@@ -23,6 +23,7 @@ import { adminAuthMiddleware } from '@/admin/admin-auth/admin-auth.middleware.js
 import workspaceMgmtRoutes from '@/admin/workspace-mgmt/workspace-mgmt.routes.js';
 import predefinedRoutes from '@/admin/predefined/predefined.routes.js';
 import platformAnalyticsRoutes from '@/admin/platform-analytics/platform-analytics.routes.js';
+import { publicRoutes } from '@/modules/public/public.routes.js';
 
 const app = new OpenAPIHono<AppEnv>();
 
@@ -89,6 +90,8 @@ app.get(
 );
 
 // ── Routes ───────────────────────────────────────────────────────────
+// Unauthenticated images/files fetched by email clients (timers, QR codes, .ics)
+app.route('/api/v1/public', publicRoutes);
 app.route('/api/v1/auth', authRoutes);
 app.route('/api/v1/workspaces', workspaceRoutes);
 app.route('/api/v1/invites', inviteRoutes);

@@ -3,7 +3,7 @@ import { escapeHtml } from './sanitize.js';
 
 // Merge tags: {{first_name}} or {{first_name|there}} (fallback after the pipe).
 // The fallback may contain anything except "}" and "|".
-const VAR_PATTERN = /\{\{\s*([a-zA-Z_][a-zA-Z0-9_.]*)\s*(?:\|([^}|]*))?\}\}/g;
+export const VAR_PATTERN = /\{\{\s*([a-zA-Z_][a-zA-Z0-9_.]*)\s*(?:\|([^}|]*))?\}\}/g;
 
 /**
  * Find every merge tag in the document (or legacy Editor.js data).
