@@ -1,3 +1,4 @@
+import { param } from '@/utils/params.js';
 import type { Context } from 'hono';
 import * as assetService from './asset.service.js';
 import { success } from '@/utils/response.js';
@@ -7,7 +8,7 @@ import { MSG } from '@/constants/messages.js';
 import type { AppEnv } from '@/types/context.js';
 
 export async function handleUpload(c: Context<AppEnv>) {
-  const wsId = c.req.param('wsId');
+  const wsId = param(c, 'wsId');
   const userId = c.get('userId');
 
   const body = await c.req.parseBody();
@@ -31,7 +32,7 @@ export async function handleUpload(c: Context<AppEnv>) {
 }
 
 export async function handleList(c: Context<AppEnv>) {
-  const wsId = c.req.param('wsId');
+  const wsId = param(c, 'wsId');
   const page = Number(c.req.query('page') || 1);
   const limit = Number(c.req.query('limit') || 20);
   const result = await assetService.list(wsId, { page, limit });
@@ -42,8 +43,8 @@ export async function handleList(c: Context<AppEnv>) {
 }
 
 export async function handleDelete(c: Context<AppEnv>) {
-  const wsId = c.req.param('wsId');
-  const assetId = c.req.param('assetId');
+  const wsId = param(c, 'wsId');
+  const assetId = param(c, 'assetId');
   const result = await assetService.remove(wsId, assetId);
   return c.json(success(result, MSG.ASSET.DELETED), 200);
 }

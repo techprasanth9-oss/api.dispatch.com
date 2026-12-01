@@ -8,6 +8,8 @@ export interface IMemberDocument extends Document {
   role: Role;
   status: 'active' | 'invited';
   inviteToken: string | null;
+  invitedEmail: string | null;
+  inviteExpiresAt: Date | null;
   joinedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
@@ -37,6 +39,17 @@ const memberSchema = new Schema<IMemberDocument>(
     },
     inviteToken: {
       type: String,
+    },
+    // Invites only work for the address they were sent to, and expire
+    invitedEmail: {
+      type: String,
+      lowercase: true,
+      trim: true,
+      default: null,
+    },
+    inviteExpiresAt: {
+      type: Date,
+      default: null,
     },
     joinedAt: {
       type: Date,

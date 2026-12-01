@@ -1,3 +1,4 @@
+import { param } from '@/utils/params.js';
 import type { Context } from 'hono';
 import * as blockService from './block.service.js';
 import { success } from '@/utils/response.js';
@@ -12,14 +13,14 @@ export async function handleListGlobal(c: Context<AppEnv>) {
 }
 
 export async function handleListWorkspace(c: Context<AppEnv>) {
-  const wsId = c.req.param('wsId');
+  const wsId = param(c, 'wsId');
   const category = c.req.query('category');
   const result = await blockService.listWorkspace(wsId, category);
   return c.json(success(result, MSG.BLOCK.WORKSPACE_FETCHED), 200);
 }
 
 export async function handleCreate(c: Context<AppEnv>) {
-  const wsId = c.req.param('wsId');
+  const wsId = param(c, 'wsId');
   const userId = c.get('userId');
   const data = c.req.valid('json' as never) as CreateBlockInput;
   const block = await blockService.create(wsId, userId, data);
@@ -27,16 +28,16 @@ export async function handleCreate(c: Context<AppEnv>) {
 }
 
 export async function handleUpdate(c: Context<AppEnv>) {
-  const wsId = c.req.param('wsId');
-  const blockId = c.req.param('blockId');
+  const wsId = param(c, 'wsId');
+  const blockId = param(c, 'blockId');
   const data = c.req.valid('json' as never) as UpdateBlockInput;
   const block = await blockService.update(wsId, blockId, data);
   return c.json(success(block, MSG.BLOCK.UPDATED), 200);
 }
 
 export async function handleDelete(c: Context<AppEnv>) {
-  const wsId = c.req.param('wsId');
-  const blockId = c.req.param('blockId');
+  const wsId = param(c, 'wsId');
+  const blockId = param(c, 'blockId');
   const userId = c.get('userId');
   const result = await blockService.remove(wsId, blockId, userId);
   return c.json(success(result, MSG.BLOCK.DELETED), 200);

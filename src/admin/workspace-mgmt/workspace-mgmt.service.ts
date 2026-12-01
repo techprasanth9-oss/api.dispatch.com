@@ -1,3 +1,4 @@
+import { escapeRegex } from '@/utils/regex.js';
 import mongoose from 'mongoose';
 import { Workspace } from '@/modules/workspace/workspace.model.js';
 import { WorkspaceMember } from '@/modules/workspace/member.model.js';
@@ -29,7 +30,7 @@ export async function listAll(filters: {
   if (filters.status) query.status = filters.status;
   if (filters.plan) query.plan = filters.plan;
   if (filters.search) {
-    query.name = { $regex: filters.search, $options: 'i' };
+    query.name = { $regex: escapeRegex(filters.search.slice(0, 100)), $options: 'i' };
   }
 
   const { skip, limit } = paginate({ page: filters.page, limit: filters.limit });

@@ -5,6 +5,7 @@ import { Workspace } from '@/modules/workspace/workspace.model.js';
 import { logActivity } from '@/modules/log/log.service.js';
 import { env } from '@/config/env.js';
 import { AppError } from '@/utils/appError.js';
+import { safeEqualHex } from '@/utils/crypto.js';
 import { PLANS, type PlanSlug } from '@/constants/plans.js';
 import { paginate, paginationMeta } from '@/utils/pagination.js';
 import logger from '@/utils/logger.js';
@@ -69,12 +70,13 @@ export async function verifyPayment(
   },
 ) {
   // 1. Verify signature
+  if (!env.RAZORPAY_KEY_SECRET) throw AppError.badRequest('BILLING_DISABLED', 'Billing is not configured');
   const generated = crypto
     .createHmac('sha256', env.RAZORPAY_KEY_SECRET)
     .update(`${data.razorpayOrderId}|${data.razorpayPaymentId}`)
     .digest('hex');
 
-  if (generated !== data.razorpaySignature) {
+  if (!safeEqualHex(generated, data.razorpaySignature)) {
     throw AppError.badRequest('PAYMENT_VERIFICATION_FAILED', 'Invalid payment signature');
   }
 
@@ -173,12 +175,13 @@ async function syncWorkspaceLimits(workspaceId: string, plan: PlanSlug) {
 
 export async function webhookHandler(rawBody: string, signature: string) {
   // 1. Verify webhook signature
+  if (!env.RAZORPAY_WEBHOOK_SECRET) throw AppError.badRequest('BILLING_DISABLED', 'Billing is not configured');
   const expected = crypto
     .createHmac('sha256', env.RAZORPAY_WEBHOOK_SECRET)
     .update(rawBody)
     .digest('hex');
 
-  if (expected !== signature) {
+  if (!safeEqualHex(expected, signature)) {
     throw AppError.badRequest('WEBHOOK_SIGNATURE_FAILED', 'Invalid webhook signature');
   }
 

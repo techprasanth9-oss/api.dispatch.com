@@ -11,6 +11,9 @@ import { AppError } from '@/utils/appError.js';
 import { PLANS } from '@/constants/plans.js';
 import { ROLES, ROLE_HIERARCHY, type Role } from '@/constants/roles.js';
 import logger from '@/utils/logger.js';
+import { escapeHtml } from '@/modules/template/renderer/sanitize.js';
+
+const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 import type { IWorkspace, WorkspaceWithRole } from './workspace.types.js';
 import type { UpdateWorkspaceInput } from './workspace.schema.js';
 
@@ -199,8 +202,10 @@ export async function inviteMember(
       if (existing.status === 'active') {
         throw AppError.conflict('MEMBER_ALREADY_EXISTS', 'This user is already a member of the workspace');
       }
-      // Re-send invite — reset token
+      // Re-send invite — reset token and expiry
       existing.inviteToken = nanoid(32);
+      existing.invitedEmail = email.toLowerCase();
+      existing.inviteExpiresAt = new Date(Date.now() + INVITE_TTL_MS);
       existing.role = role;
       await existing.save();
 
@@ -217,6 +222,8 @@ export async function inviteMember(
     role,
     status: 'invited',
     inviteToken,
+    invitedEmail: email.toLowerCase(),
+    inviteExpiresAt: new Date(Date.now() + INVITE_TTL_MS),
   });
 
   // 5. Queue invite email (routes through workspace's active ESP if any)
@@ -249,8 +256,8 @@ function queueInviteEmail(
       provider.send({
         to: email,
         subject: `You've been invited to ${workspaceName}`,
-        html: `<p>You've been invited to join <strong>${workspaceName}</strong> as <strong>${role}</strong>.</p>
-               <p>Accept your invite: <a href="${appUrl}/invite/${token}">Click here</a></p>`,
+        html: `<p>You've been invited to join <strong>${escapeHtml(workspaceName)}</strong> as <strong>${escapeHtml(role)}</strong>.</p>
+               <p><a href="${appUrl}/invite/${encodeURIComponent(token)}">Accept your invite</a>. This link expires in 7 days.</p>`,
       }),
     )
     .catch((err) => logger.error({ err, email, workspaceName }, '[workspace] invite email failed'));
@@ -267,6 +274,17 @@ export async function acceptInvite(inviteToken: string, userId: string) {
 
   if (member.status !== 'invited') {
     throw AppError.badRequest('INVITE_ALREADY_ACCEPTED', 'This invite has already been accepted');
+  }
+
+  // Invites created before expiry/email binding existed have neither field:
+  // treat them as expired so a leaked old link can't be used.
+  if (!member.inviteExpiresAt || member.inviteExpiresAt < new Date()) {
+    throw AppError.badRequest('INVITE_EXPIRED', 'This invite has expired. Ask a workspace admin to send a new one.');
+  }
+
+  const user = await User.findById(userId).select('email').lean();
+  if (!user || !member.invitedEmail || user.email.toLowerCase() !== member.invitedEmail) {
+    throw AppError.forbidden('This invite was sent to a different email address. Sign in with that address to accept it.');
   }
 
   member.userId = new (await import('mongoose')).default.Types.ObjectId(userId);

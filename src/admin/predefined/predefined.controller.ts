@@ -1,3 +1,4 @@
+import { param } from '@/utils/params.js';
 import type { Context } from 'hono';
 import * as predefinedService from './predefined.service.js';
 import { success } from '@/utils/response.js';
@@ -19,14 +20,14 @@ export async function handleCreateTemplate(c: Context<AdminEnv>) {
 }
 
 export async function handleUpdateTemplate(c: Context<AdminEnv>) {
-  const tplId = c.req.param('tplId');
+  const tplId = param(c, 'tplId');
   const body = await c.req.json();
   const data = await predefinedService.updateTemplate(tplId, body);
   return c.json(success(data, MSG.ADMIN.TEMPLATE_UPDATED), 200);
 }
 
 export async function handleDeleteTemplate(c: Context<AdminEnv>) {
-  const tplId = c.req.param('tplId');
+  const tplId = param(c, 'tplId');
   const data = await predefinedService.deleteTemplate(tplId);
   return c.json(success(data, MSG.ADMIN.TEMPLATE_DELETED), 200);
 }
@@ -46,14 +47,14 @@ export async function handleCreateBlock(c: Context<AdminEnv>) {
 }
 
 export async function handleUpdateBlock(c: Context<AdminEnv>) {
-  const blockId = c.req.param('blockId');
+  const blockId = param(c, 'blockId');
   const body = await c.req.json();
   const data = await predefinedService.updateBlock(blockId, body);
   return c.json(success(data, MSG.ADMIN.BLOCK_UPDATED), 200);
 }
 
 export async function handleDeleteBlock(c: Context<AdminEnv>) {
-  const blockId = c.req.param('blockId');
+  const blockId = param(c, 'blockId');
   const data = await predefinedService.deleteBlock(blockId);
   return c.json(success(data, MSG.ADMIN.BLOCK_DELETED), 200);
 }

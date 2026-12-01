@@ -1,5 +1,7 @@
 import { Template, TemplateVersion } from './template.model.js';
 import { Workspace } from '@/modules/workspace/workspace.model.js';
+import { Category } from '@/modules/category/category.model.js';
+import { isValidObjectId } from 'mongoose';
 import { compileTemplate, substituteVariables } from './renderer/index.js';
 import { logActivity } from '@/modules/log/log.service.js';
 import { uniqueSlug } from '@/utils/slug.js';
@@ -7,6 +9,7 @@ import { AppError } from '@/utils/appError.js';
 import { paginate, paginationMeta } from '@/utils/pagination.js';
 import { resolveEmailProvider } from '@/infrastructure/email/index.js';
 import logger from '@/utils/logger.js';
+import { escapeRegex } from '@/utils/regex.js';
 import type { FilterQuery } from 'mongoose';
 import type { ITemplateDoc } from './template.model.js';
 
@@ -43,6 +46,13 @@ function mergeVariables(
   return Array.from(map.values());
 }
 
+/** A template may only be filed under a category from its own workspace. */
+async function assertCategoryInWorkspace(workspaceId: string, categoryId: string | null | undefined) {
+  if (!categoryId) return;
+  const ok = isValidObjectId(categoryId) && (await Category.exists({ _id: categoryId, workspaceId }));
+  if (!ok) throw AppError.badRequest('INVALID_CATEGORY', 'Category not found in this workspace');
+}
+
 // ── create ──────────────────────────────────────────────────────────
 
 export async function create(
@@ -58,6 +68,8 @@ export async function create(
     variables?: Array<{ slug: string; name: string; type?: string; defaultValue?: string | null }>;
   },
 ) {
+  await assertCategoryInWorkspace(workspaceId, data.categoryId);
+
   // 1. Check plan limit
   const workspace = await Workspace.findById(workspaceId).lean();
   if (!workspace) throw AppError.notFound('Workspace');
@@ -136,7 +148,10 @@ export async function update(
       !!(await Template.findOne({ workspaceId, slug: s, _id: { $ne: templateId } })),
     );
   }
-  if (data.categoryId !== undefined) template.categoryId = data.categoryId as any;
+  if (data.categoryId !== undefined) {
+    await assertCategoryInWorkspace(workspaceId, data.categoryId);
+    template.categoryId = data.categoryId as any;
+  }
   if (data.description !== undefined) template.description = data.description;
   if (data.subjectLine !== undefined) template.subjectLine = data.subjectLine;
   if (data.status !== undefined) template.status = data.status;
@@ -220,7 +235,7 @@ export async function list(
   if (filters.category) query.categoryId = filters.category;
   if (filters.status) query.status = filters.status;
   if (filters.search) {
-    const regex = new RegExp(filters.search, 'i');
+    const regex = new RegExp(escapeRegex(filters.search.slice(0, 100)), 'i');
     query.$or = [{ name: regex }, { description: regex }];
   }
 

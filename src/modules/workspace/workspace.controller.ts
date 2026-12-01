@@ -1,3 +1,4 @@
+import { param } from '@/utils/params.js';
 import type { Context } from 'hono';
 import * as workspaceService from './workspace.service.js';
 import { success } from '@/utils/response.js';
@@ -25,34 +26,34 @@ export async function handleListMyWorkspaces(c: Context<AppEnv>) {
 }
 
 export async function handleGetWorkspace(c: Context<AppEnv>) {
-  const wsId = c.req.param('wsId');
+  const wsId = param(c, 'wsId');
   const workspace = await workspaceService.getWorkspace(wsId);
   // Caller's role lets the UI hide actions they aren't allowed to take
   return c.json(success({ ...workspace, role: c.get('role') }, MSG.WORKSPACE.FETCHED), 200);
 }
 
 export async function handleUpdateWorkspace(c: Context<AppEnv>) {
-  const wsId = c.req.param('wsId');
+  const wsId = param(c, 'wsId');
   const data = c.req.valid('json' as never) as UpdateWorkspaceInput;
   const workspace = await workspaceService.updateWorkspace(wsId, data);
   return c.json(success(workspace, MSG.WORKSPACE.UPDATED), 200);
 }
 
 export async function handleDeleteWorkspace(c: Context<AppEnv>) {
-  const wsId = c.req.param('wsId');
+  const wsId = param(c, 'wsId');
   const userId = c.get('userId');
   const result = await workspaceService.deleteWorkspace(wsId, userId);
   return c.json(success(result, MSG.WORKSPACE.DELETED), 200);
 }
 
 export async function handleListMembers(c: Context<AppEnv>) {
-  const wsId = c.req.param('wsId');
+  const wsId = param(c, 'wsId');
   const members = await workspaceService.listMembers(wsId);
   return c.json(success(members, MSG.WORKSPACE.MEMBERS_FETCHED), 200);
 }
 
 export async function handleInviteMember(c: Context<AppEnv>) {
-  const wsId = c.req.param('wsId');
+  const wsId = param(c, 'wsId');
   const { email, role } = c.req.valid('json' as never) as InviteMemberInput;
   const ws = c.get('workspace');
 
@@ -68,15 +69,15 @@ export async function handleInviteMember(c: Context<AppEnv>) {
 }
 
 export async function handleAcceptInvite(c: Context<AppEnv>) {
-  const token = c.req.param('token');
+  const token = param(c, 'token');
   const userId = c.get('userId');
   const member = await workspaceService.acceptInvite(token, userId);
   return c.json(success(member, MSG.WORKSPACE.INVITE_ACCEPTED), 200);
 }
 
 export async function handleRemoveMember(c: Context<AppEnv>) {
-  const wsId = c.req.param('wsId');
-  const targetUserId = c.req.param('userId');
+  const wsId = param(c, 'wsId');
+  const targetUserId = param(c, 'userId');
   const actorRole = c.get('role');
   const actorUserId = c.get('userId');
   const result = await workspaceService.removeMember(wsId, targetUserId, actorRole, actorUserId);
@@ -84,8 +85,8 @@ export async function handleRemoveMember(c: Context<AppEnv>) {
 }
 
 export async function handleChangeRole(c: Context<AppEnv>) {
-  const wsId = c.req.param('wsId');
-  const targetUserId = c.req.param('userId');
+  const wsId = param(c, 'wsId');
+  const targetUserId = param(c, 'userId');
   const { role } = c.req.valid('json' as never) as ChangeRoleInput;
   const currentUserId = c.get('userId');
   const member = await workspaceService.changeRole(wsId, targetUserId, role, currentUserId);
@@ -93,7 +94,7 @@ export async function handleChangeRole(c: Context<AppEnv>) {
 }
 
 export async function handleTransferOwnership(c: Context<AppEnv>) {
-  const wsId = c.req.param('wsId');
+  const wsId = param(c, 'wsId');
   const { newOwnerId } = c.req.valid('json' as never) as TransferOwnershipInput;
   const currentOwnerId = c.get('userId');
   const result = await workspaceService.transferOwnership(wsId, newOwnerId, currentOwnerId);

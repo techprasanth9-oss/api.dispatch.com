@@ -1,3 +1,4 @@
+import { param } from '@/utils/params.js';
 import type { Context } from 'hono';
 import * as logService from './log.service.js';
 import { success } from '@/utils/response.js';
@@ -5,7 +6,7 @@ import { MSG } from '@/constants/messages.js';
 import type { AppEnv } from '@/types/context.js';
 
 export async function handleList(c: Context<AppEnv>) {
-  const wsId = c.req.param('wsId');
+  const wsId = param(c, 'wsId');
   const action = c.req.query('action');
   const page = Number(c.req.query('page') || 1);
   const limit = Number(c.req.query('limit') || 20);

@@ -82,3 +82,10 @@ export function maskSecret(value: string): string {
     if (value.length <= 4) return '••••'
     return `${'•'.repeat(Math.min(value.length - 4, 20))}${value.slice(-4)}`
 }
+
+/** Constant-time comparison of two hex digests (e.g. HMAC signatures). */
+export function safeEqualHex(a: string, b: string): boolean {
+  const bufA = Buffer.from(a, 'utf8');
+  const bufB = Buffer.from(b, 'utf8');
+  return bufA.length === bufB.length && crypto.timingSafeEqual(bufA, bufB);
+}
