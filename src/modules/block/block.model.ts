@@ -8,6 +8,7 @@ export const BLOCK_CATEGORIES = [
   'content',
   'social',
   'divider',
+  'section',
 ] as const;
 
 export type BlockCategory = (typeof BLOCK_CATEGORIES)[number];

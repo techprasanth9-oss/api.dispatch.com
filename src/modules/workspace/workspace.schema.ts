@@ -1,4 +1,5 @@
 import { z } from '@hono/zod-openapi';
+import { brandKitSchema } from '@/modules/template/renderer/document.js';
 
 // ── Request schemas ──────────────────────────────────────────────────
 
@@ -18,6 +19,7 @@ export const updateWorkspaceSchema = z.object({
   timezone: z.string().max(60).optional().nullable(),
   brandColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/, 'Must be a valid hex color').optional().nullable(),
   brandFont: z.string().max(100).optional().nullable(),
+  brandKit: brandKitSchema.optional().nullable(),
 });
 
 export const inviteMemberSchema = z.object({

@@ -115,6 +115,7 @@ const UPDATABLE_FIELDS = [
   'timezone',
   'brandColor',
   'brandFont',
+  'brandKit',
 ] as const satisfies readonly (keyof UpdateWorkspaceInput)[];
 
 export async function updateWorkspace(workspaceId: string, data: UpdateWorkspaceInput) {

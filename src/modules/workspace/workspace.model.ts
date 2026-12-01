@@ -14,6 +14,7 @@ export interface IWorkspaceDocument extends Document {
   ownerId: Types.ObjectId;
   brandColor: string | null;
   brandFont: string | null;
+  brandKit: Record<string, unknown> | null;
   plan: 'free' | 'pro' | 'business';
   maxTemplates: number;
   maxMembers: number;
@@ -82,6 +83,10 @@ const workspaceSchema = new Schema<IWorkspaceDocument>(
     },
     brandFont: {
       type: String,
+      default: null,
+    },
+    brandKit: {
+      type: Schema.Types.Mixed,
       default: null,
     },
     plan: {

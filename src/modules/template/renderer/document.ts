@@ -208,6 +208,26 @@ export const emailDocumentSchema = z.object({
   sections: z.array(sectionSchema).max(200),
 });
 
+// Workspace brand kit: applied to new emails and ready-made sections
+export const brandKitSchema = z.object({
+  logoUrl: z.string().max(2_000).optional(),
+  primaryColor: color,
+  textColor: color,
+  headingColor: color.optional(),
+  backgroundColor: color,
+  contentBackgroundColor: color,
+  fontFamily,
+  headingFontFamily: fontFamily.optional(),
+  buttonRadius: z.number().min(0).max(50),
+  companyName: z.string().max(200).optional(),
+  address: z.string().max(500).optional(),
+  social: z
+    .array(z.object({ network: z.enum(SOCIAL_NETWORKS), href: z.string().max(2_000) }))
+    .max(12)
+    .optional(),
+});
+export type BrandKit = z.infer<typeof brandKitSchema>;
+
 export type Spacing = z.infer<typeof spacing>;
 export type Block = z.infer<typeof blockSchema>;
 export type Column = z.infer<typeof columnSchema>;
