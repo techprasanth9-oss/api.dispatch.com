@@ -1,0 +1,235 @@
+import { z } from 'zod';
+
+// ── Mailix email document (v1) ──────────────────────────────────────
+// The builder's canonical format: settings + sections → columns → blocks.
+// Stored in Template.editorData with `format: 'mailix'`. Legacy Editor.js
+// data ({ blocks: [...] }) is converted on the fly by fromEditorJs().
+
+const color = z
+  .string()
+  .regex(/^(#[0-9a-fA-F]{3,8}|transparent)$/, 'Invalid color');
+
+const fontFamily = z
+  .string()
+  .max(200)
+  .regex(/^[\w\s,'"-]+$/, 'Invalid font family');
+
+const spacing = z.object({
+  top: z.number().min(0).max(200),
+  right: z.number().min(0).max(200),
+  bottom: z.number().min(0).max(200),
+  left: z.number().min(0).max(200),
+});
+
+const align = z.enum(['left', 'center', 'right']);
+const hideOn = z.enum(['mobile', 'desktop']).nullable().optional();
+
+const blockBase = {
+  id: z.string().min(1).max(64),
+  padding: spacing.optional(),
+  hideOn,
+};
+
+const textBlock = z.object({
+  ...blockBase,
+  type: z.literal('text'),
+  html: z.string().max(50_000),
+  align: align.optional(),
+  fontSize: z.number().min(8).max(72).optional(),
+  lineHeight: z.number().min(1).max(3).optional(),
+  color: color.optional(),
+  fontFamily: fontFamily.optional(),
+});
+
+const headingBlock = z.object({
+  ...blockBase,
+  type: z.literal('heading'),
+  html: z.string().max(5_000),
+  level: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+  align: align.optional(),
+  fontSize: z.number().min(8).max(96).optional(),
+  color: color.optional(),
+  fontFamily: fontFamily.optional(),
+  fontWeight: z.enum(['400', '500', '600', '700', '800']).optional(),
+});
+
+const listBlock = z.object({
+  ...blockBase,
+  type: z.literal('list'),
+  items: z.array(z.string().max(5_000)).max(100),
+  ordered: z.boolean(),
+  fontSize: z.number().min(8).max(72).optional(),
+  color: color.optional(),
+});
+
+const buttonBlock = z.object({
+  ...blockBase,
+  type: z.literal('button'),
+  text: z.string().max(200),
+  href: z.string().max(2_000),
+  align: align.optional(),
+  backgroundColor: color.optional(),
+  textColor: color.optional(),
+  borderRadius: z.number().min(0).max(100).optional(),
+  fontSize: z.number().min(8).max(48).optional(),
+  fontWeight: z.enum(['400', '500', '600', '700', '800']).optional(),
+  innerPadding: spacing.optional(),
+  fullWidth: z.boolean().optional(),
+});
+
+const imageBlock = z.object({
+  ...blockBase,
+  type: z.literal('image'),
+  src: z.string().max(2_000_000),
+  alt: z.string().max(500),
+  href: z.string().max(2_000).optional(),
+  width: z.number().min(16).max(1200).nullable().optional(), // null = full column width
+  align: align.optional(),
+  borderRadius: z.number().min(0).max(1000).optional(),
+});
+
+const dividerBlock = z.object({
+  ...blockBase,
+  type: z.literal('divider'),
+  color: color.optional(),
+  thickness: z.number().min(1).max(20).optional(),
+  style: z.enum(['solid', 'dashed', 'dotted']).optional(),
+  width: z.number().min(5).max(100).optional(), // percent
+});
+
+const spacerBlock = z.object({
+  ...blockBase,
+  type: z.literal('spacer'),
+  height: z.number().min(1).max(400),
+});
+
+export const SOCIAL_NETWORKS = [
+  'facebook',
+  'twitter',
+  'x',
+  'instagram',
+  'linkedin',
+  'youtube',
+  'pinterest',
+  'github',
+  'dribbble',
+  'medium',
+  'tiktok',
+  'web',
+] as const;
+
+const socialBlock = z.object({
+  ...blockBase,
+  type: z.literal('social'),
+  align: align.optional(),
+  iconSize: z.number().min(16).max(64).optional(),
+  links: z
+    .array(z.object({ network: z.enum(SOCIAL_NETWORKS), href: z.string().max(2_000) }))
+    .max(20),
+});
+
+const menuBlock = z.object({
+  ...blockBase,
+  type: z.literal('menu'),
+  align: align.optional(),
+  color: color.optional(),
+  fontSize: z.number().min(8).max(48).optional(),
+  items: z.array(z.object({ label: z.string().max(100), href: z.string().max(2_000) })).max(20),
+});
+
+const videoBlock = z.object({
+  ...blockBase,
+  type: z.literal('video'),
+  href: z.string().max(2_000),
+  thumbnailUrl: z.string().max(2_000_000),
+  alt: z.string().max(500),
+});
+
+const htmlBlock = z.object({
+  ...blockBase,
+  type: z.literal('html'),
+  html: z.string().max(200_000),
+});
+
+export const blockSchema = z.discriminatedUnion('type', [
+  textBlock,
+  headingBlock,
+  listBlock,
+  buttonBlock,
+  imageBlock,
+  dividerBlock,
+  spacerBlock,
+  socialBlock,
+  menuBlock,
+  videoBlock,
+  htmlBlock,
+]);
+
+export const columnSchema = z.object({
+  id: z.string().min(1).max(64),
+  width: z.number().min(5).max(100).optional(), // percent; omitted = equal split
+  backgroundColor: color.optional(),
+  padding: spacing.optional(),
+  verticalAlign: z.enum(['top', 'middle', 'bottom']).optional(),
+  blocks: z.array(blockSchema).max(100),
+});
+
+export const sectionSchema = z.object({
+  id: z.string().min(1).max(64),
+  columns: z.array(columnSchema).min(1).max(4),
+  backgroundColor: color.optional(),
+  backgroundImage: z.string().max(2_000).optional(),
+  padding: spacing.optional(),
+  borderRadius: z.number().min(0).max(100).optional(),
+  fullWidth: z.boolean().optional(),
+  stackOnMobile: z.boolean().optional(),
+  hideOn,
+});
+
+export const documentSettingsSchema = z.object({
+  width: z.number().min(320).max(900),
+  backgroundColor: color,
+  contentBackgroundColor: color,
+  fontFamily,
+  fontSize: z.number().min(10).max(24),
+  lineHeight: z.number().min(1).max(3),
+  textColor: color,
+  linkColor: color,
+  headingFontFamily: fontFamily.optional(),
+  headingColor: color.optional(),
+  preheader: z.string().max(300).optional(),
+  direction: z.enum(['ltr', 'rtl']).optional(),
+});
+
+export const emailDocumentSchema = z.object({
+  format: z.literal('mailix'),
+  version: z.literal(1),
+  settings: documentSettingsSchema,
+  sections: z.array(sectionSchema).max(200),
+});
+
+export type Spacing = z.infer<typeof spacing>;
+export type Block = z.infer<typeof blockSchema>;
+export type Column = z.infer<typeof columnSchema>;
+export type Section = z.infer<typeof sectionSchema>;
+export type DocumentSettings = z.infer<typeof documentSettingsSchema>;
+export type EmailDocument = z.infer<typeof emailDocumentSchema>;
+
+export const DEFAULT_SETTINGS: DocumentSettings = {
+  width: 600,
+  backgroundColor: '#f4f4f5',
+  contentBackgroundColor: '#ffffff',
+  fontFamily: 'Helvetica, Arial, sans-serif',
+  fontSize: 16,
+  lineHeight: 1.6,
+  textColor: '#27272a',
+  linkColor: '#4f46e5',
+};
+
+export function isMailixDocument(data: unknown): data is EmailDocument {
+  return (
+    typeof data === 'object' &&
+    data !== null &&
+    (data as Record<string, unknown>).format === 'mailix'
+  );
+}

@@ -157,6 +157,8 @@ export async function forceDelete(wsId: string, adminId: string) {
   // Asset data is stored inline (data URLs) — deleting the Asset docs below
   // is enough. When S3/R2 is re-introduced, restore bucket-object cleanup here.
 
+  const assetCount = await Asset.countDocuments({ workspaceId: wsObjectId });
+
   // Cascade delete all related data
   await Promise.all([
     WorkspaceMember.deleteMany({ workspaceId: wsObjectId }),
@@ -174,7 +176,7 @@ export async function forceDelete(wsId: string, adminId: string) {
     userId: adminId,
     action: 'workspace.force_deleted',
     targetId: wsId,
-    metadata: { workspaceName: workspace.name, assetsDeleted: assets.length },
+    metadata: { workspaceName: workspace.name, assetsDeleted: assetCount },
   });
 
   return { message: 'Workspace and all related data permanently deleted' };

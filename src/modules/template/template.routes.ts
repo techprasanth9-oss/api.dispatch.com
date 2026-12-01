@@ -4,6 +4,8 @@ import {
   updateTemplateSchema,
   exportTemplateSchema,
   previewTemplateSchema,
+  renderDocumentSchema,
+  TemplateRenderData,
   listTemplatesSchema,
   galleryQuerySchema,
   testSendTemplateSchema,
@@ -23,6 +25,7 @@ import {
   handleDelete,
   handleExport,
   handlePreview,
+  handleRender,
   handleDuplicate,
   handleListPredefined,
   handleCopyFromGallery,
@@ -41,6 +44,23 @@ import type { AppEnv } from '@/types/context.js';
 const templateRoutes = new OpenAPIHono<AppEnv>();
 
 templateRoutes.use('*', authMiddleware, workspaceMiddleware);
+
+// Registered before /{tplId} routes so "render" is never read as an id
+const renderRoute = createRoute({
+  method: 'post',
+  path: '/render',
+  tags: ['Templates'],
+  summary: 'Compile an unsaved builder document to email HTML (live preview)',
+  security: [{ BearerAuth: [] }],
+  request: {
+    body: { content: { 'application/json': { schema: renderDocumentSchema } } },
+  },
+  responses: {
+    200: { description: 'Document rendered', content: { 'application/json': { schema: successSchema(TemplateRenderData, 'TemplateRenderResponse') } } },
+    ...commonErrors,
+  },
+});
+templateRoutes.openapi(renderRoute, handleRender as any);
 
 // CRUD
 const listRoute = createRoute({

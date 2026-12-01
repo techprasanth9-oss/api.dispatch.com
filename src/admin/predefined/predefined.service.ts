@@ -1,7 +1,6 @@
 import { Template } from '@/modules/template/template.model.js';
 import { Block } from '@/modules/block/block.model.js';
 import { compileTemplate } from '@/modules/template/renderer/index.js';
-import { toEjs } from '@/modules/template/renderer/toEjs.js';
 import { extractVariables } from '@/modules/template/renderer/variables.js';
 import { uniqueSlug } from '@/utils/slug.js';
 import { AppError } from '@/utils/appError.js';
@@ -111,7 +110,7 @@ export async function createBlock(
     !!(await Block.findOne({ scope: 'global', workspaceId: null, slug: s })),
   );
 
-  const compiledHtml = toEjs(data.editorData);
+  const compiledHtml = compileTemplate(data.editorData).compiledHtml;
   const variables = extractVariables(data.editorData);
 
   const block = await Block.create({
@@ -150,7 +149,7 @@ export async function updateBlock(
 
   if (data.editorData) {
     block.editorData = data.editorData;
-    block.compiledHtml = toEjs(data.editorData);
+    block.compiledHtml = compileTemplate(data.editorData).compiledHtml;
     block.variables = extractVariables(data.editorData);
   }
 

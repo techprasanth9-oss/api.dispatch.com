@@ -20,6 +20,7 @@ export interface ITemplate {
   compiledEjs: string | null;
   compiledMjml: string | null;
   compiledHtml: string | null;
+  compiledText: string | null;
   variables: TemplateVariable[];
   status: 'draft' | 'published';
   version: number;
@@ -34,5 +35,7 @@ export interface CompileResult {
   compiledEjs: string;
   compiledMjml: string;
   compiledHtml: string;
+  compiledText: string;
   variables: TemplateVariable[];
+  stats: { htmlBytes: number; gmailClipped: boolean };
 }

@@ -1,7 +1,6 @@
-import ejs from 'ejs';
 import { Template, TemplateVersion } from './template.model.js';
 import { Workspace } from '@/modules/workspace/workspace.model.js';
-import { compileTemplate } from './renderer/index.js';
+import { compileTemplate, substituteVariables } from './renderer/index.js';
 import { logActivity } from '@/modules/log/log.service.js';
 import { uniqueSlug } from '@/utils/slug.js';
 import { AppError } from '@/utils/appError.js';
@@ -12,7 +11,7 @@ import type { FilterQuery } from 'mongoose';
 import type { ITemplateDoc } from './template.model.js';
 
 // ── Heavy fields excluded from list queries ──────────────────────────
-const LIST_EXCLUDE = '-editorData -compiledEjs -compiledMjml -compiledHtml';
+const LIST_EXCLUDE = '-editorData -compiledEjs -compiledMjml -compiledHtml -compiledText';
 
 // ── Variable merge helper ────────────────────────────────────────────
 // Auto-detected variables (from compileTemplate) + user overrides.
@@ -93,6 +92,7 @@ export async function create(
     compiledEjs: compiled.compiledEjs,
     compiledMjml: compiled.compiledMjml,
     compiledHtml: compiled.compiledHtml,
+    compiledText: compiled.compiledText,
     variables,
     status: data.status ?? 'draft',
   });
@@ -149,6 +149,7 @@ export async function update(
     template.compiledEjs = compiled.compiledEjs;
     template.compiledMjml = compiled.compiledMjml;
     template.compiledHtml = compiled.compiledHtml;
+    template.compiledText = compiled.compiledText;
     // Merge: recompiled auto-detected variables + user-provided overrides (if any)
     template.variables = mergeVariables(compiled.variables, data.variables) as any;
     template.version += 1;
@@ -304,25 +305,21 @@ export async function exportTemplate(
     }
   }
 
-  // Build result based on format
-  let output: string;
-  switch (format) {
-    case 'ejs':
-      output = template.compiledEjs ?? '';
-      break;
-    case 'mjml':
-      output = template.compiledMjml ?? '';
-      break;
-    case 'html':
-      output = template.compiledHtml ?? '';
-      break;
-  }
+  // Always recompile from the source document so exports never ship
+  // stale output produced by an older renderer.
+  const compiled = compileTemplate(template.editorData);
+  const output = {
+    ejs: compiled.compiledEjs,
+    mjml: compiled.compiledMjml,
+    html: compiled.compiledHtml,
+  }[format];
 
-  const result: { output: string; format: string; rendered?: string } = { output, format };
+  const result: { output: string; format: string; rendered?: string; text?: string } = { output, format };
 
-  // If variables provided → render EJS with them
-  if (variables && template.compiledEjs) {
-    result.rendered = ejs.render(template.compiledEjs, variables);
+  // If variables provided → substitute them (values are HTML-escaped)
+  if (variables) {
+    result.rendered = substituteVariables(compiled.compiledHtml, variables, template.variables);
+    result.text = substituteVariables(compiled.compiledText, variables, template.variables);
   }
 
   // Increment counters
@@ -365,12 +362,28 @@ export async function preview(
   }).lean();
 
   if (!template) throw AppError.notFound('Template');
-  if (!template.compiledEjs) {
-    throw AppError.badRequest('TEMPLATE_NOT_COMPILED', 'Template has not been compiled yet');
-  }
 
-  const html = ejs.render(template.compiledEjs, variables);
-  return { html };
+  const compiled = compileTemplate(template.editorData);
+  return {
+    html: substituteVariables(compiled.compiledHtml, variables, template.variables),
+    text: substituteVariables(compiled.compiledText, variables, template.variables),
+    stats: compiled.stats,
+  };
+}
+
+// ── render (stateless) ──────────────────────────────────────────────
+// Live preview for the builder: compiles an unsaved document without
+// touching the database. Validation happens in the route schema.
+
+export function renderDocument(editorData: Record<string, unknown>, variables: Record<string, string> = {}) {
+  const compiled = compileTemplate(editorData);
+  return {
+    html: substituteVariables(compiled.compiledHtml, variables, compiled.variables),
+    text: substituteVariables(compiled.compiledText, variables, compiled.variables),
+    mjml: compiled.compiledMjml,
+    variables: compiled.variables,
+    stats: compiled.stats,
+  };
 }
 
 // ── duplicate ───────────────────────────────────────────────────────
@@ -405,6 +418,7 @@ export async function duplicate(
     compiledEjs: source.compiledEjs,
     compiledMjml: source.compiledMjml,
     compiledHtml: source.compiledHtml,
+    compiledText: source.compiledText,
     variables: source.variables,
     status: 'draft',
     version: 1,
@@ -467,6 +481,7 @@ export async function copyFromGallery(
     compiledEjs: source.compiledEjs,
     compiledMjml: source.compiledMjml,
     compiledHtml: source.compiledHtml,
+    compiledText: source.compiledText,
     variables: source.variables,
     status: 'draft',
     version: 1,
@@ -601,6 +616,7 @@ export async function restoreVersion(
   template.compiledEjs = compiled.compiledEjs;
   template.compiledMjml = compiled.compiledMjml;
   template.compiledHtml = compiled.compiledHtml;
+  template.compiledText = compiled.compiledText;
   template.variables = compiled.variables;
   template.version += 1;
   await template.save();

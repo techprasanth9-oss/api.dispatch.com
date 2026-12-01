@@ -13,6 +13,7 @@ export interface ITemplateDoc extends Document {
   compiledEjs: string | null;
   compiledMjml: string | null;
   compiledHtml: string | null;
+  compiledText: string | null;
   variables: Array<{ slug: string; name: string; type: string; defaultValue: string | null }>;
   status: 'draft' | 'published';
   version: number;
@@ -36,6 +37,7 @@ const templateSchema = new Schema<ITemplateDoc>(
     compiledEjs: { type: String, default: null },
     compiledMjml: { type: String, default: null },
     compiledHtml: { type: String, default: null },
+    compiledText: { type: String, default: null },
     variables: { type: Schema.Types.Mixed, default: [] },
     status: { type: String, enum: ['draft', 'published'], default: 'draft' },
     version: { type: Number, default: 1 },

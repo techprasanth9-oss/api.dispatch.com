@@ -1,5 +1,5 @@
 import { Block } from './block.model.js';
-import { toEjs } from '@/modules/template/renderer/toEjs.js';
+import { compileTemplate as compileBlock } from '@/modules/template/renderer/index.js';
 import { extractVariables } from '@/modules/template/renderer/variables.js';
 import { logActivity } from '@/modules/log/log.service.js';
 import { uniqueSlug } from '@/utils/slug.js';
@@ -50,7 +50,7 @@ export async function create(
     !!(await Block.findOne({ workspaceId, slug: s })),
   );
 
-  const compiledHtml = toEjs(data.editorData);
+  const compiledHtml = compileBlock(data.editorData).compiledHtml;
   const variables = extractVariables(data.editorData);
 
   const block = await Block.create({
@@ -104,7 +104,7 @@ export async function update(
 
   if (data.editorData !== undefined) {
     block.editorData = data.editorData;
-    block.compiledHtml = toEjs(data.editorData);
+    block.compiledHtml = compileBlock(data.editorData).compiledHtml;
     block.variables = extractVariables(data.editorData);
   }
 

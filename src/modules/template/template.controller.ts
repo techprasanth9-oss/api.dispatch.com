@@ -8,6 +8,7 @@ import type {
   UpdateTemplateInput,
   ExportTemplateInput,
   PreviewTemplateInput,
+  RenderDocumentInput,
   ListTemplatesInput,
   TestSendTemplateInput,
   ListVersionsInput,
@@ -66,6 +67,12 @@ export async function handlePreview(c: Context<AppEnv>) {
   const tplId = c.req.param('tplId');
   const { variables } = c.req.valid('json' as never) as PreviewTemplateInput;
   const result = await templateService.preview(wsId, tplId, variables);
+  return c.json(success(result, MSG.TEMPLATE.PREVIEWED), 200);
+}
+
+export async function handleRender(c: Context<AppEnv>) {
+  const { editorData, variables } = c.req.valid('json' as never) as RenderDocumentInput;
+  const result = templateService.renderDocument(editorData as Record<string, unknown>, variables);
   return c.json(success(result, MSG.TEMPLATE.PREVIEWED), 200);
 }
 

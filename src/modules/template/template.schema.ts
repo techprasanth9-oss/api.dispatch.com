@@ -1,6 +1,13 @@
 import { z } from '@hono/zod-openapi';
+import { emailDocumentSchema } from './renderer/document.js';
 
 // ── Request schemas ──────────────────────────────────────────────────
+
+// Builder document (format: 'mailix') or legacy Editor.js data.
+export const editorDataSchema = z.union([
+  emailDocumentSchema,
+  z.object({ blocks: z.array(z.any()) }).passthrough(),
+]);
 
 // Merge-variable definition — used to override auto-detected defaults
 // or pre-declare a variable that isn't yet referenced in content.
@@ -16,7 +23,7 @@ export const createTemplateSchema = z.object({
   categoryId: z.string().optional(),
   description: z.string().max(500).optional(),
   subjectLine: z.string().max(200).optional(),
-  editorData: z.object({ blocks: z.array(z.any()) }),
+  editorData: editorDataSchema,
   status: z.enum(['draft', 'published']).optional(),
   variables: z.array(templateVariableSchema).optional(),
 });
@@ -26,7 +33,7 @@ export const updateTemplateSchema = z.object({
   categoryId: z.string().nullable().optional(),
   description: z.string().max(500).optional(),
   subjectLine: z.string().max(200).optional(),
-  editorData: z.object({ blocks: z.array(z.any()) }).optional(),
+  editorData: editorDataSchema.optional(),
   status: z.enum(['draft', 'published']).optional(),
   variables: z.array(templateVariableSchema).optional(),
 });
@@ -39,6 +46,22 @@ export const exportTemplateSchema = z.object({
 export const previewTemplateSchema = z.object({
   variables: z.record(z.string()),
 });
+
+export const renderDocumentSchema = z.object({
+  editorData: editorDataSchema,
+  variables: z.record(z.string()).optional(),
+});
+export type RenderDocumentInput = z.infer<typeof renderDocumentSchema>;
+
+export const TemplateRenderData = z
+  .object({
+    html: z.string(),
+    text: z.string(),
+    mjml: z.string(),
+    variables: z.array(z.record(z.unknown())),
+    stats: z.object({ htmlBytes: z.number(), gmailClipped: z.boolean() }),
+  })
+  .openapi('TemplateRenderData');
 
 /**
  * Test-send accepts the builder's already-compiled HTML so a draft can be
